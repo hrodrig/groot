@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-01
+
+Patch — Kubernetes client **0.37.3**, AWS SDK / sftp / Google API dependency refresh. Archive-trust plan remains open in the **1.3.x** band.
+
+### Changed
+
+- **Dependencies:** Kubernetes client stack **0.37.2 → 0.37.3** (`k8s.io/api`, `apimachinery`, `client-go`, `metrics`); AWS SDK (`aws-sdk-go-v2` **1.48.2**, `config` **1.33.23**, `credentials` **1.21.5**, `service/s3` **1.116.2**, `feature/s3/manager` **1.23.30**); `github.com/pkg/sftp` **1.13.13**; `google.golang.org/api` **0.317.0**.
+- **README / man pages / BSD ports:** version badge and packaging pins synced to **1.3.4**.
+- **VHS demo** (`docs/demo.gif`): regenerated so `groot --version` shows **1.3.4**.
+
 ## [1.3.3] - 2026-11-24
 
 Patch — AWS SDK / GCS / Google API dependency refresh. Archive-trust plan remains open in the **1.3.x** band.

@@ -8,7 +8,7 @@ User-facing overview: **[README.md](README.md)** and **[configs/groot.yml.sample
 
 When a roadmap item ships, update **CHANGELOG** (reference **`(band #N)`** in bullets) and mark the item **Done** here—or move highlights into the **Shipped** table.
 
-**Last reviewed:** 2026-12-01 (**v1.3.4** — k8s **0.37.3** + AWS/sftp/`google.golang.org/api` deps; archive-trust plan **`#49`**, **`#100`–`#107`** remains open in **1.3.x**; **`#99`** archive MCP stays **v1.4.0**)
+**Last reviewed:** 2026-12-01 (**v1.3.4** shipped; kind E2E returned to **local-only** — **`#49`** removed from CI/`make ci` contract; archive-trust **`#100`–`#107`** remains open in **1.3.x**; **`#99`** archive MCP stays **v1.4.0**)
 
 ### Versioning note
 
@@ -38,7 +38,7 @@ Bands group semver minors into planning horizons. Individual items carry **globa
 | **Shipped** | **v1.3.2** patch | Security / deps | Go **1.27.4** (**GO-2026-6859**); AWS SDK + `x/crypto`/`x/sys`/`pflag`/`sftp`/`google.golang.org/api`. |
 | **Shipped** | **v1.3.3** patch | Deps | AWS SDK (`config`/`credentials`/`s3`/`s3/manager`), GCS **1.71.0**, `google.golang.org/api` **0.316.0**. |
 | **Shipped** | **v1.3.4** patch | Deps | k8s **0.37.3**; AWS SDK stack; `sftp` **1.13.13**; `google.golang.org/api` **0.317.0**. |
-| **Next** | **1.3.x** archive trust | Contract | [plan-1.3.0.md](docs/plan-1.3.0.md) — **#49**, **#100**–**#107** (still in **1.3.x**). Before **#32** / **#56**. |
+| **Next** | **1.3.x** archive trust | Contract | [plan-1.3.0.md](docs/plan-1.3.0.md) — **#100**–**#107** (still in **1.3.x**). Before **#32** / **#56**. |
 | **Then** | **#32** multi-cluster collect | Multi-cluster | [plan-1.0.0.md](docs/plan-1.0.0.md) post-1.0 order. |
 | **Then** | **#56** `groot diff` | Analysis | Shared `arcread` reader; natural follow-on to `#69`. |
 | Then | **#43** kubeconfig / `--context` | Multi-cluster | Operator ergonomics. |
@@ -246,7 +246,7 @@ Themes (labels for contribute/vote — item IDs unchanged):
 
 | # | Band | Item | Status |
 |---|------|------|--------|
-| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Remove `continue-on-error` from `test-e2e-kind`. Local `make ci` runs the same harness. | **Done (v1.2.1)** |
+| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** (Shipped in **v1.2.1**; later **removed from contract** — kind E2E is local-only again: `make test-e2e-kind`, not GHA / not `make ci`.) | **Removed from contract** |
 | 100 | 4 | **Redaction contract:** fix patterns (Bearer leftover, JSON keys, spaced values, keep the key name); fail the collect if redaction is on and the pass fails; scan text captures including `resources.txt` (`env[].value`); default `collection.redact_secrets` **true**. | Pending (1.3.0) |
 | 101 | 4 | **`config view` redaction:** do not write token, client-key-data, client-certificate-data, password, or exec credentials into the capture. | Pending (1.3.0) |
 | 102 | 4 | **Private capture modes:** directories `0700`, capture files and the `.tar.gz` `0600`. | Pending (1.3.0) |
@@ -293,7 +293,7 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 | # | Band | Item | Status |
 |---|------|------|--------|
 | 33 | 4 | **CI matrix**: kind E2E against more than one Kubernetes minor; documented minimum cluster version. | Pending |
-| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Drop `continue-on-error` on `test-e2e-kind`. Local `make ci` runs the same harness. CI kind is the cluster that proves collect still works. | **Done (v1.2.1)** |
+| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Shipped in **v1.2.1**; **removed from contract** — local-only `make test-e2e-kind` (not GHA / not `make ci`). | **Removed from contract** |
 | 58 | 4 | **Edge/K3s/MicroK8s** adjustments. | Pending |
 | 59 | 4 | **E2E matrix expansion** (minikube, OpenShift local). | Pending |
 
@@ -347,4 +347,4 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 - **Security:** run **`make security`** before tag; keep `govulncheck` / **grype** green; triage CodeQL on the Security tab.
 - **Coverage:** merged statement gate **80%** (`COVER_MIN`); `coverage.out` is gitignored—do not commit.
 - **client-go / k8s.io pin:** bump `k8s.io/*` modules together; document tested cluster minor in README when matrix lands (#33).
-- **E2E:** `make ci` runs `test-e2e-kind` (Docker, kind, kubectl). The GitHub Actions job fails the CI workflow on error (**#49**).
+- **E2E:** local-only — **`make test-e2e-kind`** (Docker, kind, kubectl). Not part of **`make ci`** or GitHub Actions (**#49** removed from contract).

@@ -8,7 +8,7 @@
 
 ## How to test
 
-- [ ] `make lint-fix` then `make ci` (fmt-check + golangci-lint + gocyclo + tests + kind E2E; or `make all` for coverage without kind)
+- [ ] `make lint-fix` then `make ci` (fmt-check + golangci-lint + gocyclo + tests; or `make all` for coverage). Kind E2E is local-only: `make test-e2e-kind`
 - [ ] `make security` (if your change touches deps, Docker, or security-sensitive paths)
 - [ ] Manual verification (if applicable)
 

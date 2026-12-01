@@ -2,7 +2,8 @@
 
 **Status:** open (remaining items)  
 **Target band:** **`1.3.x`** (notify UX shipped in **`v1.3.0`**; archive-trust items below follow as **`1.3.1+`**)  
-**Roadmap:** **#49**, **#100**–**#107** — see [ROADMAP.md](../ROADMAP.md)  
+**Roadmap:** **#100**–**#107** (kind E2E **#49** is local-only / removed from CI contract) — see [ROADMAP.md](../ROADMAP.md)  
+
 **Source:** audit `groot-all/groot/audits/auditoria-claude-20261015.txt` (static review of v1.2.0), plus the `archive_sha256` gap found while checking that review  
 **Delivery:** topic branch → PR into `develop` per item (or a tight pair). Do not mix the `VERSION` bump into these PRs. Version cuts are separate `chore/release-*` PRs.
 
@@ -16,7 +17,7 @@ Kind E2E on the PR is the cluster that proves collect still does that. There is 
 
 ## Merge order
 
-1. **#49** — `test-e2e-kind` fails the PR (`continue-on-error` removed). `make ci` runs the same harness.
+1. **#49** — ~~`test-e2e-kind` fails the PR~~ **Removed from contract:** kind E2E is local-only (`make test-e2e-kind`); not GHA / not `make ci`.
 2. **#100** — redaction patterns, fail-closed pass, scope beyond `*.log`, default `redact_secrets: true`.
 3. **#101** — `config view` credential redaction.
 4. **#102** — `0700` directories, `0600` files and `.tar.gz`.
@@ -28,7 +29,7 @@ Kind E2E on the PR is the cluster that proves collect still does that. There is 
 
 ## Success criteria
 
-- [x] **#49** A red `make test-e2e-kind` fails GitHub Actions and local `make ci`. The job still runs on pull requests to `develop` and `main`.
+- [x] **#49** Originally made kind E2E fail GHA/`make ci` (**v1.2.1**). Later **removed from contract**: harness stays as **`make test-e2e-kind`** (local-only).
 - [ ] **#100** With the default config, `Authorization: Bearer eyJ…`, `{"token":"abc"}`, `password: "hunter2 extra"`, and `DB_PASSWORD=x` do not leave a usable secret. The key name survives (`DB_PASSWORD=[REDACTED]`). `resources.txt` does not keep `env[].value`. A redaction error aborts before archive and upload. `redact_secrets: false` still opts out.
 - [ ] **#101** `extra_kubectl` `config view` output in the capture has token, client key, client certificate, password, and exec secrets redacted.
 - [ ] **#102** New capture directories are `0700`. New capture files and the `.tar.gz` are `0600`.
@@ -51,7 +52,7 @@ Kind E2E on the PR is the cluster that proves collect still does that. There is 
 | #104 | Port 587 continues when STARTTLS is not advertised | Refuse cleartext AUTH |
 | #105 | LLM excerpts sit in a triple-backtick fence | Fence cannot be terminated by excerpt text |
 | #106 | Notify, then upload; upload errors stay exit 0 | Upload, then notify; upload failure is its own non-zero exit |
-| #49 | Kind job is `continue-on-error: true`; `make ci` skips kind | Job failure fails the workflow; `make ci` runs `test-e2e-kind` |
+| #49 | Kind job blocked PRs / `make ci` | **Removed from contract:** local-only `make test-e2e-kind` |
 
 ## Out of scope
 

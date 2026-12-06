@@ -96,7 +96,7 @@ collection:
     - "get pvc -A"
 
   # Optional: scan collected *.log files and replace likely secret values (off by default).
-  redact_secrets: false
+  redact_secrets: true
   # redact_patterns:
   #   - '(?i)my-custom-secret\s*=\s*\S+'
 

@@ -8,7 +8,7 @@ User-facing overview: **[README.md](README.md)** and **[configs/groot.yml.sample
 
 When a roadmap item ships, update **CHANGELOG** (reference **`(band #N)`** in bullets) and mark the item **Done** here—or move highlights into the **Shipped** table.
 
-**Last reviewed:** 2026-12-01 (**v1.3.4** shipped; kind E2E returned to **local-only** — **`#49`** removed from CI/`make ci` contract; archive-trust **`#100`–`#107`** remains open in **1.3.x**; **`#99`** archive MCP stays **v1.4.0**)
+**Last reviewed:** 2026-12-05 (**v1.3.4** on `develop`; Claude audit **2026-12-05** re-validated archive-trust gaps against HEAD — see validation note under **1.3.0 — archive trust**; **`#100`–`#107`** still open; follow-ups **`#108`–`#112`** parked post-1.3.x; **`#99`** archive MCP stays **v1.4.0**)
 
 ### Versioning note
 
@@ -66,6 +66,7 @@ GROOT is a **read-only log and context collector**: one **`groot collect`** prod
 - **`--output yaml`** for collect not implemented (#40 partial; JSON shipped).
 - **Multi-cluster**, **analyze**, **triggered watch**, **progress bar** — Band 4 only (`stream` live tail is out of philosophy; see Non-goals).
 - ~~**No `man(1)` / nfpm man install**~~ — shipped **v1.0.6** (#96 / GH #2).
+- **Collector polish (post-1.3.x, no dedicated ID yet):** full log buffers in memory under high concurrency; some `extra_kubectl` flags ignored without warning; SFTP remote name inserts `run_id` before `.gz` (`….tar.<run_id>.gz`).
 
 **Non-goals (do not expect these as product core):**
 
@@ -234,8 +235,8 @@ Themes (labels for contribute/vote — item IDs unchanged):
 | **Multi-cluster** | Federated collect, context selection | #32, #43 |
 | **Triggered collect** | Watch critical signals → collect → upload → notify | #55 (reframed; not live tail) |
 | **Analysis** | Offline heuristics on archives | #69, #56, #62, #99 |
-| **Platform** | Managed clouds, CI matrix, edge | #33, #58, #49, #59 |
-| **Collector / UX** | Progress, flags, redaction, TUI | #44–#45, #54, #66–#68, #70–#72, #77–#78, #100–#103, #107 |
+| **Platform** | Managed clouds, CI matrix, edge, CI pin | #33, #58, #49, #59, #112 |
+| **Collector / UX** | Progress, flags, redaction, TUI | #44–#45, #54, #66–#68, #70–#72, #77–#78, #100–#103, #107–#111 |
 | **Ecosystem** | Packages, hooks, dashboards, community, upload sinks | #46–#53, #61, #63, #65, #73–#76, **#96**, **#97**, **#98** |
 
 **Explicitly out of philosophy:** live **`groot stream`** / continuous log tail (#41) — see Known gaps / Non-goals. Prefer shippers or `kubectl` for that job.
@@ -256,7 +257,21 @@ Themes (labels for contribute/vote — item IDs unchanged):
 | 105 | 4 | **LLM paste fence:** excerpts cannot break the Markdown code fence. | Pending (1.3.0) |
 | 106 | 4 | **Upload, then notify.** Non-zero exit if any upload fails (changes SPEC §10). Notify reports the upload outcome. | Pending (1.3.0) |
 
-**Out of 1.3.0 (rejected, not deferred):** `arcread` re-read performance, lowering the 16 GiB decompressed cap, CI action SHA pinning / `@latest` scanners / checksum-less `curl`. **#99** archive MCP is **v1.4.0**.
+**Validation (Claude audit 2026-12-05 vs `develop` @ v1.3.4 line):** confirmed still open — F1/`DirToTarGz` close discard (`#103`); S2/S4 redaction scope + fail-open (`#100`); S3 raw `config view` (`#101`); S7 `0755`/`0644` (`#102`); F2/F3 notify-before-upload + upload exit 0 (`#106`); F4 hash not beside tar (`#107`); S9 SMTP STARTTLS (`#104`). Follow-ups not in `#100`–`#107`: S5/`get --raw` → **`#108`**; S6 credentialful notify errors → **`#109`**; S8 CWD `./groot.yml` → **`#110`**; F5 init-container logs → **`#111`**; CI pin → **`#112`**.
+
+**Out of 1.3.0 (rejected here, not deferred as IDs):** `arcread` re-read performance; lowering the 16 GiB decompressed cap or the 100 000 file cap. **CI supply-chain pins** moved to deferred **`#112`** (no longer “rejected forever”). **#99** archive MCP is **v1.4.0**.
+
+### Post-1.3.x — audit follow-ups
+
+Parked after archive-trust `#100`–`#107`. Do not block the 1.3.x cut.
+
+| # | Band | Item | Status |
+|---|------|------|--------|
+| 108 | 4 | **Restrict `extra_kubectl` `get --raw`:** allowlist of paths and/or an explicit opt-in; prevent dumping Secrets via raw API. | Pending |
+| 109 | 4 | **Sanitize notify/upload errors:** do not print full webhook URLs or Telegram bot tokens on stderr / CronJob logs. | Pending |
+| 110 | 4 | **CWD config hardening:** always log which config file loaded; tighten trust for uploads/notify/`extra_kubectl` from `./groot.yml`. | Pending |
+| 111 | 4 | **Init container logs:** include `Spec.InitContainers` when capturing pod logs (startup failures). | Pending |
+| 112 | 4 | **CI supply-chain pins:** pin GitHub Actions by SHA; pin `govulncheck` / Grype image digests; checksum kind/kubectl installs. | Pending |
 
 ### Theme: Multi-cluster
 
@@ -296,6 +311,7 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 | 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Shipped in **v1.2.1**; **removed from contract** — local-only `make test-e2e-kind` (not GHA / not `make ci`). | **Removed from contract** |
 | 58 | 4 | **Edge/K3s/MicroK8s** adjustments. | Pending |
 | 59 | 4 | **E2E matrix expansion** (minikube, OpenShift local). | Pending |
+| 112 | 4 | **CI supply-chain pins:** Actions by SHA; pin `govulncheck` / Grype digests; checksum kind/kubectl installs. | Pending |
 
 ### Theme: Collector / UX
 
@@ -303,6 +319,10 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 |---|------|------|--------|
 | 44 | 4 | 🤝 **Progress bar / spinner** during collect. | Pending |
 | 45 | 4 | **`--dry-run-redact`** only. Patterns, default-on, fail-closed, and scope beyond `*.log` (including `resources.txt`) are **#100** (v1.3.0). | Pending |
+| 108 | 4 | **Restrict `get --raw`** in `extra_kubectl` (allowlist / opt-in). | Pending |
+| 109 | 4 | **Sanitize notify/upload error messages** (no webhook URL / bot token on stderr). | Pending |
+| 110 | 4 | **CWD `./groot.yml` hardening** (log path loaded; tighten trust for side effects). | Pending |
+| 111 | 4 | **Init container logs** in pod log capture. | Pending |
 | 66 | 4 | 🤝 **Label selector flag (`-l` / `--selector`)**. | Pending |
 | 67 | 4 | **Dynamic API rate limiting** (429 backoff). | Pending |
 | 68 | 4 | **Per-log `LimitBytes`**. | Pending |

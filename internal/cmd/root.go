@@ -182,29 +182,46 @@ var collectCmd = &cobra.Command{
 			return NewExitError(ExitCollectAborted, fmt.Errorf("collect logs: %w", err))
 		}
 
-		if !skipNotifications() {
-			notifierSvc := notifier.NewFanOut(cfg)
-			if notifyErr := notifierSvc.Notify(ctx, summary); notifyErr != nil {
-				logger.Error("notification failed: %v", notifyErr)
-				return NewExitError(ExitNotifyFailed, fmt.Errorf("send notifications: %w", notifyErr))
-			}
-			if notifier.ShouldNotifyPartialFailure(cfg, summary) {
-				if notifyErr := notifierSvc.NotifyFailure(ctx, summary, ""); notifyErr != nil {
-					logger.Error("failure notification failed: %v", notifyErr)
-					return NewExitError(ExitNotifyFailed, fmt.Errorf("send failure notifications: %w", notifyErr))
-				}
-			}
-		}
-
+		// Archive-trust #106: upload before success notify so a flaky Slack
+		// webhook cannot skip pushing evidence off the node.
+		var uploadFailed error
 		if summary.ArchivePath != "" && uploader.ShouldUpload(cfg) && !skipUploads() {
 			uploadSvc := uploader.NewFanOut(cfg)
 			for _, outcome := range uploadSvc.Upload(ctx, summary.ArchivePath, summary) {
 				if outcome.Err != nil {
 					logger.Error("%s upload failed: %v", outcome.Provider, outcome.Err)
+					if uploadFailed == nil {
+						uploadFailed = fmt.Errorf("%s upload failed: %w", outcome.Provider, outcome.Err)
+					}
 					continue
 				}
 				logger.OK("%s", uploader.FormatResult(outcome.Result))
 			}
+		}
+
+		if !skipNotifications() {
+			notifierSvc := notifier.NewFanOut(cfg)
+			if uploadFailed != nil {
+				if notifyErr := notifierSvc.NotifyFailure(ctx, summary, uploadFailed.Error()); notifyErr != nil {
+					logger.Error("failure notification failed: %v", notifyErr)
+					return NewExitError(ExitNotifyFailed, fmt.Errorf("send failure notifications: %w", notifyErr))
+				}
+			} else {
+				if notifyErr := notifierSvc.Notify(ctx, summary); notifyErr != nil {
+					logger.Error("notification failed: %v", notifyErr)
+					return NewExitError(ExitNotifyFailed, fmt.Errorf("send notifications: %w", notifyErr))
+				}
+				if notifier.ShouldNotifyPartialFailure(cfg, summary) {
+					if notifyErr := notifierSvc.NotifyFailure(ctx, summary, ""); notifyErr != nil {
+						logger.Error("failure notification failed: %v", notifyErr)
+						return NewExitError(ExitNotifyFailed, fmt.Errorf("send failure notifications: %w", notifyErr))
+					}
+				}
+			}
+		}
+
+		if uploadFailed != nil {
+			return NewExitError(ExitUploadFailed, uploadFailed)
 		}
 
 		if !quiet {

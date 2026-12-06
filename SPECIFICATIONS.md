@@ -93,7 +93,8 @@ This document is the source of truth for **observable behavior** and test expect
 | 2 | Kubernetes client / API error (auth, list, handshake) |
 | 3 | Collect aborted (timeout, archive failure); also **archive open/read failure** for `inspect` / `analyze` |
 | 4 | Notify delivery failed |
-| 5 | Reserved — partial failures ≥ threshold in opt-in `--strict` mode (`--strict` flag, default threshold 1; see [plan-0.9.0.md](docs/plan-0.9.0.md)) |
+| 5 | Partial failures ≥ threshold in opt-in `--strict` mode (`--strict` flag, default threshold 1; see [plan-0.9.0.md](docs/plan-0.9.0.md)) |
+| 6 | Post-collect upload failed (one or more providers; archive still on disk) |
 
 \`\`\`
 Partial job failures inside collect remain **non-fatal** by default; they are counted in `Summary` and logged.
@@ -154,7 +155,7 @@ Each channel: `enabled` + credentials. Multiple destinations: **`;`-separated** 
 | Teams | `notify.teams.webhook_url` | `GROOT_NOTIFY_TEAMS_WEBHOOK_URL` |
 | Telegram | `token`, `chat_id` | `GROOT_NOTIFY_TELEGRAM_TOKEN`, `GROOT_NOTIFY_TELEGRAM_CHAT_ID` |
 | Generic JSON | `webhook_url`, `json_key` (default `text`), `headers`, `extra_fields`, `body_template`, `hmac_secret`, `hmac_header` (default `X-Groot-Signature`) | `GROOT_NOTIFY_GENERIC_WEBHOOK_URL`, `GROOT_NOTIFY_GENERIC_HMAC_SECRET` |
-| Email | `host`, `port` (default `587`), `username`, `password`, `from`, `to`, `use_tls`, `skip_verify` | `GROOT_NOTIFY_EMAIL_HOST`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO` |
+| Email | `host`, `port` (default `587`), `username`, `password`, `from`, `to`, `use_tls`, `skip_verify` | `GROOT_NOTIFY_EMAIL_HOST`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO`. Port **587** requires the server to advertise **STARTTLS**; AUTH/message are not sent in cleartext when STARTTLS is missing. |
 | PagerDuty v2 | `routing_key`, `severity` (default `warning`), `source` (default `groot`) | `GROOT_NOTIFY_PAGERDUTY_ROUTING_KEY |
 
 **On failure (`notify.on_failure`):**
@@ -191,6 +192,8 @@ Validation: enabled channels must have non-empty credentials after env merge.
    - `<message-suffix>` from `--message` when non-empty after sanitization.
 3. After successful tar, **capture folder is deleted**; only `.tar.gz` remains.
 4. **Permissions:** new capture directories are mode **`0700`**; capture files and the final **`.tar.gz`** are mode **`0600`** (owner-only).
+5. **Archive integrity:** packing fails (collect abort, exit family **3**) if closing the tar, gzip, or destination file returns an error. A truncated archive must not be treated as success.
+6. **Checksum sidecar:** after a successful pack, write `<archive>.tar.gz.sha256` beside the archive (hex digest + basename). The in-tar `extras/manifest.json` may omit a self-hash of the final `.tar.gz`.
 
 Tar paths are prefixed with the capture folder name (`<session>/…` inside the archive).
 
@@ -374,7 +377,7 @@ Install: see **[groot-selfhosted](https://github.com/hrodrig/groot-selfhosted/bl
 
 ## 10. Post-collect upload
 
-Optional upload of the finished **`.tar.gz`** after notify on the success path.
+Optional upload of the finished **`.tar.gz`** **before** success notify on the success path (archive-trust **#106**).
 
 | Key | Type | Default | Behavior |
 |-----|------|---------|----------|
@@ -401,7 +404,7 @@ Optional upload of the finished **`.tar.gz`** after notify on the success path.
 - Credentials: **AWS** via standard `AWS_*` env vars (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / optional `AWS_SESSION_TOKEN` are **trimmed** of surrounding whitespace before use); **GCS** via `GOOGLE_APPLICATION_CREDENTIALS` (or workload identity in-cluster); **SFTP** via SSH key (`GROOT_UPLOAD_SFTP_IDENTITY_FILE`). When **`STORAGE_EMULATOR_HOST`** is set (local emulator / fake GCS), Groot uses that endpoint with no auth (standard client-go emulator path).
 - SFTP auth: **public-key only** (BatchMode — password/keyboard-interactive rejected). Host key verified against `known_hosts_file`; **required** unless `allow_insecure_host_key: true` (testing only).
 - Object key: `<key_prefix>/<archive-basename>` (prefix optional). SFTP remote path: `<remote_dir>/<archive-basename>`.
-- Runs **after** archive write and success notify; **upload errors do not fail** the collect command (logged at ERROR).
+- Runs **after** archive write and **before** success notify. If any provider fails, collect exits **6** (`ExitUploadFailed`) after attempting remaining providers when `continue_on_error` is true; notify receives a **failure** alert describing the upload error when notify is enabled. A notify failure after a successful upload still exits **4**.
 - **`--no-upload`** / `GROOT_NO_UPLOAD=1` skips upload entirely.
 
 ### S3 example
@@ -538,7 +541,7 @@ Opens a local `groot collect` archive and emits evidence-backed heuristic **hint
 
 - `text` — executive Markdown; includes `run_id` / `archive_sha256` when present in manifest.
 - `json` — same findings model (`Report`) as Markdown renderers.
-- `llm` — paste pack with assistant instructions, ranked findings, head/tail omit markers under a **32 KiB** byte budget, and an explicit secrets warning (collect-time redaction may not cover all cited member types).
+- `llm` — paste pack with assistant instructions, ranked findings, head/tail omit markers under a **32 KiB** byte budget, and an explicit secrets warning (collect-time redaction may not cover all cited member types). Evidence excerpts use a Markdown fence long enough that triple-backticks inside the excerpt cannot close the fence early.
 
 **Analyze-local member read caps** (after open; optional members degrade with Notes, not exit 3):
 

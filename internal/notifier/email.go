@@ -135,10 +135,11 @@ func (e *emailSender) sendSTARTTLS(addr string, auth smtp.Auth, msg []byte) erro
 		return fmt.Errorf("email client: %w", err)
 	}
 	defer client.Close()
-	if ok, _ := client.Extension("STARTTLS"); ok {
-		if err := client.StartTLS(e.tlsConfig()); err != nil {
-			return fmt.Errorf("email STARTTLS: %w", err)
-		}
+	if ok, _ := client.Extension("STARTTLS"); !ok {
+		return fmt.Errorf("email STARTTLS required but server did not advertise STARTTLS")
+	}
+	if err := client.StartTLS(e.tlsConfig()); err != nil {
+		return fmt.Errorf("email STARTTLS: %w", err)
 	}
 	if auth != nil {
 		if ok, _ := client.Extension("AUTH"); ok {

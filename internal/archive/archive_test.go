@@ -106,3 +106,41 @@ func TestDirToTarGz_archiveFileMode(t *testing.T) {
 		t.Fatalf("archive mode=%o want %o", fi.Mode().Perm(), archiveFilePerm)
 	}
 }
+
+func TestDirToTarGz_validGzipAfterClose(t *testing.T) {
+	src := t.TempDir()
+	if err := os.WriteFile(filepath.Join(src, "a.txt"), []byte("payload"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	archivePath := filepath.Join(t.TempDir(), "out.tar.gz")
+	if err := DirToTarGz(src, archivePath); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(archivePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		t.Fatalf("gzip reader: %v", err)
+	}
+	defer gz.Close()
+	tr := tar.NewReader(gz)
+	found := false
+	for {
+		h, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if h.Typeflag == tar.TypeReg {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("expected at least one regular file in archive")
+	}
+}

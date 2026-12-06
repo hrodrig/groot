@@ -219,8 +219,16 @@ func (s *Service) finalizeArchive(ctx context.Context, captureDir, sessionBase, 
 		if mErr := s.writeManifest(ctx, captureDir, sessionBase, archiveName, summary); mErr != nil {
 			s.invokeOnFailed("manifest-with-sha", mErr)
 		}
+		// Sidecar beside the tar (archive-trust #107): in-tar manifest cannot
+		// self-hash after the capture dir is removed.
+		sidecar := archivePath + ".sha256"
+		body := sha + "  " + filepath.Base(archivePath) + "\n"
+		if wErr := os.WriteFile(sidecar, []byte(body), captureFilePerm); wErr != nil {
+			return archivePath, fmt.Errorf("write archive sha256 sidecar: %w", wErr)
+		}
 	} else {
 		s.invokeOnFailed("archive-sha256", shaErr)
+		return archivePath, fmt.Errorf("archive sha256: %w", shaErr)
 	}
 	if err := os.RemoveAll(captureDir); err != nil {
 		return archivePath, fmt.Errorf("cleanup capture dir %s: %w", captureDir, err)

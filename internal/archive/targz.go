@@ -14,24 +14,37 @@ import (
 const archiveFilePerm = 0o600
 
 // DirToTarGz creates a tar.gz file from sourceDir.
-func DirToTarGz(sourceDir, archivePath string) error {
+// Close errors on the tar, gzip, and destination file fail the call (archive-trust #103).
+func DirToTarGz(sourceDir, archivePath string) (err error) {
 	dst, err := os.OpenFile(archivePath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, archiveFilePerm)
 	if err != nil {
 		return fmt.Errorf("create archive file: %w", err)
 	}
-	defer dst.Close()
+	defer func() {
+		if cerr := dst.Close(); cerr != nil && err == nil {
+			err = fmt.Errorf("close archive file: %w", cerr)
+		}
+	}()
 
 	gzWriter := gzip.NewWriter(dst)
-	defer gzWriter.Close()
+	defer func() {
+		if cerr := gzWriter.Close(); cerr != nil && err == nil {
+			err = fmt.Errorf("close gzip writer: %w", cerr)
+		}
+	}()
 
 	tarWriter := tar.NewWriter(gzWriter)
-	defer tarWriter.Close()
+	defer func() {
+		if cerr := tarWriter.Close(); cerr != nil && err == nil {
+			err = fmt.Errorf("close tar writer: %w", cerr)
+		}
+	}()
 
 	// Prefix every member with the capture folder name so extraction creates
 	// "<timestamp>/…" instead of dumping kube-system/, extras/, etc. at the tar root.
 	rootPrefix := strings.Trim(filepath.ToSlash(filepath.Base(sourceDir)), "/")
 
-	return filepath.Walk(sourceDir, func(path string, info os.FileInfo, walkErr error) error {
+	walkErr := filepath.Walk(sourceDir, func(path string, info os.FileInfo, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -67,7 +80,7 @@ func DirToTarGz(sourceDir, archivePath string) error {
 			return fmt.Errorf("open %s: %w", path, err)
 		}
 		if _, err := io.Copy(tarWriter, src); err != nil {
-			src.Close()
+			_ = src.Close()
 			return fmt.Errorf("copy %s: %w", path, err)
 		}
 		if err := src.Close(); err != nil {
@@ -75,4 +88,8 @@ func DirToTarGz(sourceDir, archivePath string) error {
 		}
 		return nil
 	})
+	if walkErr != nil {
+		return walkErr
+	}
+	return nil
 }

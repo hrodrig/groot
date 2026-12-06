@@ -540,7 +540,7 @@ Opens a local `groot collect` archive and emits evidence-backed heuristic **hint
 
 - `text` — executive Markdown; includes `run_id` / `archive_sha256` when present in manifest.
 - `json` — same findings model (`Report`) as Markdown renderers.
-- `llm` — paste pack with assistant instructions, ranked findings, head/tail omit markers under a **32 KiB** byte budget, and an explicit secrets warning (collect-time redaction may not cover all cited member types).
+- `llm` — paste pack with assistant instructions, ranked findings, head/tail omit markers under a **32 KiB** byte budget, and an explicit secrets warning (collect-time redaction may not cover all cited member types). Evidence excerpts use a Markdown fence long enough that triple-backticks inside the excerpt cannot close the fence early.
 
 **Analyze-local member read caps** (after open; optional members degrade with Notes, not exit 3):
 

@@ -52,7 +52,7 @@ func RedactCaptureLogs(root string, extraPatterns []string) error {
 		if out == string(data) {
 			return nil
 		}
-		if err := os.WriteFile(path, []byte(out), 0o644); err != nil {
+		if err := os.WriteFile(path, []byte(out), captureFilePerm); err != nil {
 			return fmt.Errorf("write %s: %w", path, err)
 		}
 		return nil

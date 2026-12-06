@@ -86,10 +86,10 @@ func (s *Service) writeManifest(
 		return fmt.Errorf("marshal manifest: %w", err)
 	}
 	target := filepath.Join(captureDir, "extras", "manifest.json")
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(target), captureDirPerm); err != nil {
 		return fmt.Errorf("create manifest dir: %w", err)
 	}
-	if err := os.WriteFile(target, body, 0o644); err != nil {
+	if err := os.WriteFile(target, body, captureFilePerm); err != nil {
 		return fmt.Errorf("write manifest: %w", err)
 	}
 	return nil

@@ -146,7 +146,7 @@ func (s *Service) Run(ctx context.Context) (Summary, error) {
 	short := strings.ToLower(runIDShort(s.RunID))
 	sessionBase := captureSessionBase(s.cfg.FilePrefix, short, timestamp, s.cfg.Collection.PodLogsSince)
 	captureDir := filepath.Join(s.cfg.OutputDir, sessionBase)
-	if err := os.MkdirAll(captureDir, 0o755); err != nil {
+	if err := os.MkdirAll(captureDir, captureDirPerm); err != nil {
 		return Summary{}, fmt.Errorf("create output dir: %w", err)
 	}
 	if err := s.ensureGroupDirs(captureDir); err != nil {
@@ -751,7 +751,7 @@ func (s *Service) writePodRCATable(captureDir string, podResources map[string]po
 	}
 
 	target := filepath.Join(captureDir, "extras", "all-pods-rca.tsv")
-	if err := os.WriteFile(target, []byte(b.String()), 0o644); err != nil {
+	if err := os.WriteFile(target, []byte(b.String()), captureFilePerm); err != nil {
 		return fmt.Errorf("write all-pods-rca.tsv: %w", err)
 	}
 	return nil
@@ -776,10 +776,10 @@ func (s *Service) writePodNodePlacement(ctx context.Context, captureDir string) 
 	}
 
 	target := filepath.Join(captureDir, "extras", "all-pod-node-placement.tsv")
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(target), captureDirPerm); err != nil {
 		return fmt.Errorf("create placement dir: %w", err)
 	}
-	if err := os.WriteFile(target, []byte(b.String()), 0o644); err != nil {
+	if err := os.WriteFile(target, []byte(b.String()), captureFilePerm); err != nil {
 		return fmt.Errorf("write placement: %w", err)
 	}
 	return nil
@@ -806,10 +806,10 @@ func (s *Service) writeMetadata(ctx context.Context, captureDir string) error {
 	)
 
 	target := filepath.Join(captureDir, "extras", "kubeconfig.txt")
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(target), captureDirPerm); err != nil {
 		return fmt.Errorf("create metadata dir: %w", err)
 	}
-	if err := os.WriteFile(target, []byte(content), 0o644); err != nil {
+	if err := os.WriteFile(target, []byte(content), captureFilePerm); err != nil {
 		return fmt.Errorf("write metadata: %w", err)
 	}
 	return nil
@@ -837,7 +837,7 @@ func (s *Service) ensureGroupDirs(captureDir string) error {
 	}
 
 	for _, dir := range dirs {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := os.MkdirAll(dir, captureDirPerm); err != nil {
 			return err
 		}
 	}

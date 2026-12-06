@@ -171,10 +171,10 @@ func writeWorkloadResourcesTSV(captureDir string, rows []containerResourceRow) e
 		)
 	}
 	target := filepath.Join(captureDir, "extras", "workload-resources.tsv")
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(target), captureDirPerm); err != nil {
 		return fmt.Errorf("create workload-resources dir: %w", err)
 	}
-	if err := os.WriteFile(target, []byte(b.String()), 0o644); err != nil {
+	if err := os.WriteFile(target, []byte(b.String()), captureFilePerm); err != nil {
 		return fmt.Errorf("write workload-resources.tsv: %w", err)
 	}
 	return nil

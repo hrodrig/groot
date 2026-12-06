@@ -10,9 +10,12 @@ import (
 	"strings"
 )
 
+// archiveFilePerm is the mode for newly written .tar.gz archives (archive-trust #102).
+const archiveFilePerm = 0o600
+
 // DirToTarGz creates a tar.gz file from sourceDir.
 func DirToTarGz(sourceDir, archivePath string) error {
-	dst, err := os.Create(archivePath)
+	dst, err := os.OpenFile(archivePath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, archiveFilePerm)
 	if err != nil {
 		return fmt.Errorf("create archive file: %w", err)
 	}

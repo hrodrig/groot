@@ -154,7 +154,7 @@ Each channel: `enabled` + credentials. Multiple destinations: **`;`-separated** 
 | Teams | `notify.teams.webhook_url` | `GROOT_NOTIFY_TEAMS_WEBHOOK_URL` |
 | Telegram | `token`, `chat_id` | `GROOT_NOTIFY_TELEGRAM_TOKEN`, `GROOT_NOTIFY_TELEGRAM_CHAT_ID` |
 | Generic JSON | `webhook_url`, `json_key` (default `text`), `headers`, `extra_fields`, `body_template`, `hmac_secret`, `hmac_header` (default `X-Groot-Signature`) | `GROOT_NOTIFY_GENERIC_WEBHOOK_URL`, `GROOT_NOTIFY_GENERIC_HMAC_SECRET` |
-| Email | `host`, `port` (default `587`), `username`, `password`, `from`, `to`, `use_tls`, `skip_verify` | `GROOT_NOTIFY_EMAIL_HOST`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO` |
+| Email | `host`, `port` (default `587`), `username`, `password`, `from`, `to`, `use_tls`, `skip_verify` | `GROOT_NOTIFY_EMAIL_HOST`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO`. Port **587** requires the server to advertise **STARTTLS**; AUTH/message are not sent in cleartext when STARTTLS is missing. |
 | PagerDuty v2 | `routing_key`, `severity` (default `warning`), `source` (default `groot`) | `GROOT_NOTIFY_PAGERDUTY_ROUTING_KEY |
 
 **On failure (`notify.on_failure`):**

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Private capture modes (1.3.x #102):** capture directories `0700`; capture files and the `.tar.gz` `0600`.
 - **`DirToTarGz` close errors (1.3.x #103):** surface tar/gzip/file `Close` failures so a truncated archive fails the collect.
 - **`archive_sha256` sidecar (1.3.x #107):** write `<archive>.tar.gz.sha256` beside the archive after a successful pack.
+- **SMTP STARTTLS required (1.3.x #104):** port 587 refuses cleartext AUTH when STARTTLS is not advertised.
 
 ### Changed
 

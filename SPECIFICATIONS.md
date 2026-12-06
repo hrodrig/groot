@@ -93,7 +93,8 @@ This document is the source of truth for **observable behavior** and test expect
 | 2 | Kubernetes client / API error (auth, list, handshake) |
 | 3 | Collect aborted (timeout, archive failure); also **archive open/read failure** for `inspect` / `analyze` |
 | 4 | Notify delivery failed |
-| 5 | Reserved — partial failures ≥ threshold in opt-in `--strict` mode (`--strict` flag, default threshold 1; see [plan-0.9.0.md](docs/plan-0.9.0.md)) |
+| 5 | Partial failures ≥ threshold in opt-in `--strict` mode (`--strict` flag, default threshold 1; see [plan-0.9.0.md](docs/plan-0.9.0.md)) |
+| 6 | Post-collect upload failed (one or more providers; archive still on disk) |
 
 \`\`\`
 Partial job failures inside collect remain **non-fatal** by default; they are counted in `Summary` and logged.

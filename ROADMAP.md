@@ -8,7 +8,7 @@ User-facing overview: **[README.md](README.md)** and **[configs/groot.yml.sample
 
 When a roadmap item ships, update **CHANGELOG** (reference **`(band #N)`** in bullets) and mark the item **Done** here—or move highlights into the **Shipped** table.
 
-**Last reviewed:** 2026-12-05 (**v1.3.4** on `develop`; archive-trust **`#100`–`#107`** landed on `develop` — release cut still pending; follow-ups **`#108`–`#112`** parked post-1.3.x; **`#99`** archive MCP stays **v1.4.0**)
+**Last reviewed:** 2026-12-05 (**v1.3.4** on `develop`; archive-trust **`#100`–`#107`** landed on `develop`; kind E2E **#49** restore in flight; release cut still pending; follow-ups **`#108`–`#112`** parked post-1.3.x; **`#99`** archive MCP stays **v1.4.0**)
 
 ### Versioning note
 
@@ -247,7 +247,7 @@ Themes (labels for contribute/vote — item IDs unchanged):
 
 | # | Band | Item | Status |
 |---|------|------|--------|
-| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** (Shipped in **v1.2.1**; later **removed from contract** — kind E2E is local-only again: `make test-e2e-kind`, not GHA / not `make ci`.) | **Removed from contract** |
+| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Shipped in **v1.2.1**; briefly marked local-only after a bad kind download was mistaken for infra flake; **restored** as required with hardened CI install (`curl -fsSL` + ELF check). | **Done (v1.2.1)** |
 | 100 | 4 | **Redaction contract:** fix patterns (Bearer leftover, JSON keys, spaced values, keep the key name); fail the collect if redaction is on and the pass fails; scan text captures including `resources.txt` (`env[].value`); default `collection.redact_secrets` **true**. | **Done (develop)** |
 | 101 | 4 | **`config view` redaction:** do not write token, client-key-data, client-certificate-data, password, or exec credentials into the capture. | **Done (develop)** |
 | 102 | 4 | **Private capture modes:** directories `0700`, capture files and the `.tar.gz` `0600`. | **Done (develop)** |
@@ -308,7 +308,7 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 | # | Band | Item | Status |
 |---|------|------|--------|
 | 33 | 4 | **CI matrix**: kind E2E against more than one Kubernetes minor; documented minimum cluster version. | Pending |
-| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Shipped in **v1.2.1**; **removed from contract** — local-only `make test-e2e-kind` (not GHA / not `make ci`). | **Removed from contract** |
+| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Shipped in **v1.2.1**; required again after restoring the GHA job / `make ci` target. | **Done (v1.2.1)** |
 | 58 | 4 | **Edge/K3s/MicroK8s** adjustments. | Pending |
 | 59 | 4 | **E2E matrix expansion** (minikube, OpenShift local). | Pending |
 | 112 | 4 | **CI supply-chain pins:** Actions by SHA; pin `govulncheck` / Grype digests; checksum kind/kubectl installs. | Pending |
@@ -367,4 +367,4 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 - **Security:** run **`make security`** before tag; keep `govulncheck` / **grype** green; triage CodeQL on the Security tab.
 - **Coverage:** merged statement gate **80%** (`COVER_MIN`); `coverage.out` is gitignored—do not commit.
 - **client-go / k8s.io pin:** bump `k8s.io/*` modules together; document tested cluster minor in README when matrix lands (#33).
-- **E2E:** local-only — **`make test-e2e-kind`** (Docker, kind, kubectl). Not part of **`make ci`** or GitHub Actions (**#49** removed from contract).
+- **E2E:** **`make test-e2e-kind`** (Docker, kind, kubectl) — required in GitHub Actions **`E2E (kind)`** and local **`make ci`** (**#49**).

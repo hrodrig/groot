@@ -8,7 +8,7 @@ This flow proves **groot collect** against a real Kubernetes API. The canonical 
 make test-e2e-kind
 ```
 
-Alias: **`make e2e-kind`** (same target). **Local-only** — not part of **`make ci`** or GitHub Actions.
+Alias: **`make e2e-kind`** (same target). Also runs from **`make ci`** and the GitHub Actions job **`E2E (kind)`** (`#49`).
 
 **Note:** Groot uses **client-go**, not the `kubectl` binary, for collection. The E2E harness may still use host `kubectl` only to apply the test workload (see `testing/README.md`).
 

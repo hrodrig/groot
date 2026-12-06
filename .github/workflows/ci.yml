@@ -73,3 +73,50 @@ jobs:
           # Repository upload token from https://app.codecov.io/gh/hrodrig/groot/settings
           # GitHub: Settings → Secrets and variables → Actions → CODECOV_TOKEN
           token: ${{ secrets.CODECOV_TOKEN }}
+
+  test-e2e-kind:
+    name: E2E (kind)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      # curl without -f previously saved an XML error page as "kind" (release v1.3.4 CI).
+      - name: Install kind
+        run: |
+          set -euo pipefail
+          ARCH="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          KIND_VERSION=v0.24.0
+          URL="https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-${ARCH}"
+          curl -fsSL -o ./kind "$URL"
+          file ./kind | grep -q ELF || {
+            echo "kind download is not an ELF binary (URL=$URL)"
+            head -c 200 ./kind | cat -v
+            exit 1
+          }
+          chmod +x ./kind
+          ./kind version
+          sudo mv ./kind /usr/local/bin/kind
+
+      - name: Install kubectl
+        run: |
+          set -euo pipefail
+          ARCH="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          VER="$(curl -fsSL https://dl.k8s.io/release/stable.txt)"
+          URL="https://dl.k8s.io/release/${VER}/bin/linux/${ARCH}/kubectl"
+          curl -fsSL -o ./kubectl "$URL"
+          file ./kubectl | grep -q ELF || {
+            echo "kubectl download is not an ELF binary (URL=$URL)"
+            head -c 200 ./kubectl | cat -v
+            exit 1
+          }
+          chmod +x ./kubectl
+          ./kubectl version --client
+          sudo mv ./kubectl /usr/local/bin/kubectl
+
+      - name: Run kind E2E
+        run: make test-e2e-kind

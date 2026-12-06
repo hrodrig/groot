@@ -18,9 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **LLM paste fence (1.3.x #105):** evidence excerpts use a fence that cannot be closed by inner triple-backticks.
 - **Upload then notify (1.3.x #106):** upload runs before success notify; any upload failure exits **6** and triggers a failure notify when enabled.
 
-### Changed
+### Fixed
 
-- **Kind E2E is local-only:** remove the GitHub Actions **`E2E (kind)`** job; **`make ci`** no longer runs **`test-e2e-kind`**. Keep **`make test-e2e-kind`** / **`make e2e-kind`** for host runs (Docker + kind + kubectl). SPEC / CONTRIBUTING / testing docs updated. Operators must drop **`E2E (kind)`** from branch-protection required checks if it is still listed.
+- **Kind E2E required again (`1.3.x #49`):** restore the GitHub Actions **`E2E (kind)`** job and **`make ci`** → **`test-e2e-kind`**. The earlier “local-only” change misread a bad kind download (XML error page installed as `/usr/local/bin/kind` because `curl` lacked `-f` / ELF checks) as an infrastructure flake. CI now installs kind/kubectl with `curl -fsSL`, verifies ELF, and runs `kind version` / `kubectl version --client` before the harness.
 
 ## [1.3.4] - 2026-12-01
 

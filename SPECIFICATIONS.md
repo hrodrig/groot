@@ -441,7 +441,7 @@ Identity file from env: `GROOT_UPLOAD_SFTP_IDENTITY_FILE=/home/groot/.ssh/id_ed2
 |-------|-------------|
 | Unit | `go test -race ./...`; fake API via **`internal/kubetest`**; table-driven **`k8srunner`** tests. |
 | Coverage | Merged statement coverage ≥ **80%** (`COVER_MIN`, `make cover`). |
-| E2E | **Local-only:** **`make test-e2e-kind`** (kind + Docker + kubectl on the host). Not part of **`make ci`** and not a GitHub Actions job. Operators run it before risky collector changes when they have Docker/kind available. |
+| E2E | **`make test-e2e-kind`** (kind + Docker + kubectl). Required in GitHub Actions job **`E2E (kind)`** and in local **`make ci`** (`1.3.x #49`). |
 | Security | `make security` (govulncheck, gocyclo, grype) before release; CodeQL on GitHub. |
 
 When behavior in this document changes, update **SPEC**, **ROADMAP** item status, and **CHANGELOG** (`(band #N)` references) in the same change set or release.

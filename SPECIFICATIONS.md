@@ -190,6 +190,7 @@ Validation: enabled channels must have non-empty credentials after env merge.
    - `<cluster>` resolution order: `cluster_name` config (if set) → kubeconfig cluster metadata → `kube-public/cluster-info` ConfigMap → API server host (sanitized) → `unknown-cluster`.
    - `<message-suffix>` from `--message` when non-empty after sanitization.
 3. After successful tar, **capture folder is deleted**; only `.tar.gz` remains.
+4. **Permissions:** new capture directories are mode **`0700`**; capture files and the final **`.tar.gz`** are mode **`0600`** (owner-only).
 
 Tar paths are prefixed with the capture folder name (`<session>/…` inside the archive).
 

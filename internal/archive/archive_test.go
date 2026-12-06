@@ -88,3 +88,21 @@ func TestDirToTarGz_createFails(t *testing.T) {
 		t.Fatal("expected error creating archive in non-existent parent path")
 	}
 }
+
+func TestDirToTarGz_archiveFileMode(t *testing.T) {
+	src := t.TempDir()
+	if err := os.WriteFile(filepath.Join(src, "a.txt"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	archivePath := filepath.Join(t.TempDir(), "out.tar.gz")
+	if err := DirToTarGz(src, archivePath); err != nil {
+		t.Fatal(err)
+	}
+	fi, err := os.Stat(archivePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fi.Mode().Perm() != archiveFilePerm {
+		t.Fatalf("archive mode=%o want %o", fi.Mode().Perm(), archiveFilePerm)
+	}
+}

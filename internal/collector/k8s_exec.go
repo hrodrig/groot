@@ -178,11 +178,11 @@ func (s *Service) execToFile(ctx context.Context, captureDir string, j job) erro
 	}
 
 	target := filepath.Join(captureDir, j.FileName)
-	if mkErr := os.MkdirAll(filepath.Dir(target), 0o755); mkErr != nil {
+	if mkErr := os.MkdirAll(filepath.Dir(target), captureDirPerm); mkErr != nil {
 		return fmt.Errorf("create dir for %s: %w", target, mkErr)
 	}
 
-	if writeErr := os.WriteFile(target, []byte(content), 0o644); writeErr != nil {
+	if writeErr := os.WriteFile(target, []byte(content), captureFilePerm); writeErr != nil {
 		return fmt.Errorf("write %s: %w", target, writeErr)
 	}
 

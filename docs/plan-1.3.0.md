@@ -1,6 +1,6 @@
 # Plan 1.3.0 — archive trust
 
-**Status:** open (remaining items)  
+**Status:** complete on `develop` (release cut pending)  
 **Target band:** **`1.3.x`** (notify UX shipped in **`v1.3.0`**; archive-trust items below follow as patches on the **1.3.x** line after **v1.3.4**)  
 **Roadmap:** **#100**–**#107** (kind E2E **#49** required in GHA / `make ci`) — see [ROADMAP.md](../ROADMAP.md)  
 
@@ -30,15 +30,15 @@ Kind E2E on the PR is the cluster that proves collect still does that. There is 
 ## Success criteria
 
 - [x] **#49** Kind E2E fails GHA/`make ci` (**v1.2.1**). Remains required; CI kind/kubectl install hardened after a bad download was mistaken for infra flake.
-- [ ] **#100** With the default config, `Authorization: Bearer eyJ…`, `{"token":"abc"}`, `password: "hunter2 extra"`, and `DB_PASSWORD=x` do not leave a usable secret. The key name survives (`DB_PASSWORD=[REDACTED]`). `resources.txt` does not keep `env[].value`. A redaction error aborts before archive and upload. `redact_secrets: false` still opts out.
-- [ ] **#101** `extra_kubectl` `config view` output in the capture has token, client key, client certificate, password, and exec secrets redacted.
-- [ ] **#102** New capture directories are `0700`. New capture files and the `.tar.gz` are `0600`.
-- [ ] **#103** A `Close` error on the tar, gzip, or destination file fails the collect. A truncated archive is not uploaded.
-- [ ] **#107** After a successful collect, a sidecar next to the `.tar.gz` contains `archive_sha256` for that file. The hash is not expected inside the tar.
-- [ ] **#104** SMTP on port 587 does not send AUTH or message data when STARTTLS is absent.
-- [ ] **#105** An excerpt that contains a triple-backtick fence cannot close the LLM Markdown block early.
-- [ ] **#106** Upload runs before success notify. If any provider fails, the process exits non-zero and notify describes that failure. A notify failure after a successful upload still uses the notify exit code. `upload.continue_on_error` still tries the remaining providers.
-- [ ] SPEC, sample config, and `[Unreleased]` CHANGELOG match the behavior above, with `(1.3.x #N)` cites. Do **not** bump `VERSION` in these PRs; cut releases with separate `chore/release-*` PRs (current line is **1.3.x** after **v1.3.4**).
+- [x] **#100** With the default config, `Authorization: Bearer eyJ…`, `{"token":"abc"}`, `password: "hunter2 extra"`, and `DB_PASSWORD=x` do not leave a usable secret. The key name survives (`DB_PASSWORD=[REDACTED]`). `resources.txt` does not keep `env[].value`. A redaction error aborts before archive and upload. `redact_secrets: false` still opts out.
+- [x] **#101** `extra_kubectl` `config view` output in the capture has token, client key, client certificate, password, and exec secrets redacted.
+- [x] **#102** New capture directories are `0700`. New capture files and the `.tar.gz` are `0600`.
+- [x] **#103** A `Close` error on the tar, gzip, or destination file fails the collect. A truncated archive is not uploaded.
+- [x] **#107** After a successful collect, a sidecar next to the `.tar.gz` contains `archive_sha256` for that file. The hash is not expected inside the tar.
+- [x] **#104** SMTP on port 587 does not send AUTH or message data when STARTTLS is absent.
+- [x] **#105** An excerpt that contains a triple-backtick fence cannot close the LLM Markdown block early.
+- [x] **#106** Upload runs before success notify. If any provider fails, the process exits non-zero and notify describes that failure. A notify failure after a successful upload still uses the notify exit code. `upload.continue_on_error` still tries the remaining providers.
+- [x] SPEC, sample config, and `[Unreleased]` CHANGELOG match the behavior above, with `(1.3.x #N)` cites. Do **not** bump `VERSION` in these PRs; cut releases with separate `chore/release-*` PRs (current line is **1.3.x** after **v1.3.4**).
 
 ## SPEC surfaces
 

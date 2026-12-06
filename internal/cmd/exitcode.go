@@ -14,10 +14,11 @@ import (
 //	4  notify delivery failed (after a successful collect)
 //	5  partial job failures ≥ configured threshold, triggered by `--strict` flag
 //	   (default threshold 1, configurable via `--strict-threshold`; see plan-0.9.0)
+//	6  upload failed (after archive write; notify may still have run)
 //
 // The contract is: any zero return from `groot` means the archive exists on
-// disk and notify succeeded. Non-zero tells scripts which subsystem failed
-// without forcing them to scrape stderr.
+// disk, configured uploads succeeded, and notify succeeded. Non-zero tells
+// scripts which subsystem failed without forcing them to scrape stderr.
 const (
 	ExitSuccess         = 0
 	ExitConfigError     = 1
@@ -27,6 +28,8 @@ const (
 	// ExitPartialFailed (5) — triggered by `--strict` flag when partial
 	// failures >= strictThreshold (default 1). Wired in pkg/cmd/root.go.
 	ExitPartialFailed = 5
+	// ExitUploadFailed (6) — one or more post-collect uploads failed (1.3.x #106).
+	ExitUploadFailed = 6
 )
 
 // exitCoder is the boundary every Cobra RunE funnels errors through. Returning

@@ -14,23 +14,33 @@ import (
 const archiveFilePerm = 0o600
 
 // DirToTarGz creates a tar.gz file from sourceDir.
-func DirToTarGz(sourceDir, archivePath string) error {
+// Close errors on the tar, gzip, and destination file fail the call (archive-trust #103).
+func DirToTarGz(sourceDir, archivePath string) (err error) {
 	dst, err := os.OpenFile(archivePath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, archiveFilePerm)
 	if err != nil {
 		return fmt.Errorf("create archive file: %w", err)
 	}
-	defer dst.Close()
+	defer func() { assignCloseErr(&err, "archive file", dst) }()
 
 	gzWriter := gzip.NewWriter(dst)
-	defer gzWriter.Close()
+	defer func() { assignCloseErr(&err, "gzip writer", gzWriter) }()
 
 	tarWriter := tar.NewWriter(gzWriter)
-	defer tarWriter.Close()
+	defer func() { assignCloseErr(&err, "tar writer", tarWriter) }()
 
 	// Prefix every member with the capture folder name so extraction creates
 	// "<timestamp>/…" instead of dumping kube-system/, extras/, etc. at the tar root.
 	rootPrefix := strings.Trim(filepath.ToSlash(filepath.Base(sourceDir)), "/")
+	return walkDirIntoTar(sourceDir, rootPrefix, tarWriter)
+}
 
+func assignCloseErr(dst *error, label string, c io.Closer) {
+	if cerr := c.Close(); cerr != nil && *dst == nil {
+		*dst = fmt.Errorf("close %s: %w", label, cerr)
+	}
+}
+
+func walkDirIntoTar(sourceDir, rootPrefix string, tw *tar.Writer) error {
 	return filepath.Walk(sourceDir, func(path string, info os.FileInfo, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -38,41 +48,46 @@ func DirToTarGz(sourceDir, archivePath string) error {
 		if path == sourceDir {
 			return nil
 		}
-
-		relPath, err := filepath.Rel(sourceDir, path)
-		if err != nil {
-			return fmt.Errorf("relative path: %w", err)
-		}
-
-		header, err := tar.FileInfoHeader(info, "")
-		if err != nil {
-			return fmt.Errorf("header: %w", err)
-		}
-		if rootPrefix == "" {
-			header.Name = filepath.ToSlash(relPath)
-		} else {
-			header.Name = rootPrefix + "/" + filepath.ToSlash(relPath)
-		}
-
-		if err := tarWriter.WriteHeader(header); err != nil {
-			return fmt.Errorf("write header: %w", err)
-		}
-
-		if info.IsDir() {
-			return nil
-		}
-
-		src, err := os.Open(path)
-		if err != nil {
-			return fmt.Errorf("open %s: %w", path, err)
-		}
-		if _, err := io.Copy(tarWriter, src); err != nil {
-			src.Close()
-			return fmt.Errorf("copy %s: %w", path, err)
-		}
-		if err := src.Close(); err != nil {
-			return fmt.Errorf("close %s: %w", path, err)
-		}
-		return nil
+		return writeTarEntry(tw, sourceDir, rootPrefix, path, info)
 	})
+}
+
+func writeTarEntry(tw *tar.Writer, sourceDir, rootPrefix, path string, info os.FileInfo) error {
+	relPath, err := filepath.Rel(sourceDir, path)
+	if err != nil {
+		return fmt.Errorf("relative path: %w", err)
+	}
+
+	header, err := tar.FileInfoHeader(info, "")
+	if err != nil {
+		return fmt.Errorf("header: %w", err)
+	}
+	if rootPrefix == "" {
+		header.Name = filepath.ToSlash(relPath)
+	} else {
+		header.Name = rootPrefix + "/" + filepath.ToSlash(relPath)
+	}
+
+	if err := tw.WriteHeader(header); err != nil {
+		return fmt.Errorf("write header: %w", err)
+	}
+	if info.IsDir() {
+		return nil
+	}
+	return copyFileToTar(tw, path)
+}
+
+func copyFileToTar(tw *tar.Writer, path string) error {
+	src, err := os.Open(path)
+	if err != nil {
+		return fmt.Errorf("open %s: %w", path, err)
+	}
+	if _, err := io.Copy(tw, src); err != nil {
+		_ = src.Close()
+		return fmt.Errorf("copy %s: %w", path, err)
+	}
+	if err := src.Close(); err != nil {
+		return fmt.Errorf("close %s: %w", path, err)
+	}
+	return nil
 }

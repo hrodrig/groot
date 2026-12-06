@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`archive_sha256` sidecar (1.3.x #107):** write `<archive>.tar.gz.sha256` beside the archive after a successful pack.
 - **SMTP STARTTLS required (1.3.x #104):** port 587 refuses cleartext AUTH when STARTTLS is not advertised.
 - **LLM paste fence (1.3.x #105):** evidence excerpts use a fence that cannot be closed by inner triple-backticks.
+- **Upload then notify (1.3.x #106):** upload runs before success notify; any upload failure exits **6** and triggers a failure notify when enabled.
 
 ### Changed
 

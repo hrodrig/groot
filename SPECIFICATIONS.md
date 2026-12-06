@@ -376,7 +376,7 @@ Install: see **[groot-selfhosted](https://github.com/hrodrig/groot-selfhosted/bl
 
 ## 10. Post-collect upload
 
-Optional upload of the finished **`.tar.gz`** after notify on the success path.
+Optional upload of the finished **`.tar.gz`** **before** success notify on the success path (archive-trust **#106**).
 
 | Key | Type | Default | Behavior |
 |-----|------|---------|----------|
@@ -403,7 +403,7 @@ Optional upload of the finished **`.tar.gz`** after notify on the success path.
 - Credentials: **AWS** via standard `AWS_*` env vars (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / optional `AWS_SESSION_TOKEN` are **trimmed** of surrounding whitespace before use); **GCS** via `GOOGLE_APPLICATION_CREDENTIALS` (or workload identity in-cluster); **SFTP** via SSH key (`GROOT_UPLOAD_SFTP_IDENTITY_FILE`). When **`STORAGE_EMULATOR_HOST`** is set (local emulator / fake GCS), Groot uses that endpoint with no auth (standard client-go emulator path).
 - SFTP auth: **public-key only** (BatchMode — password/keyboard-interactive rejected). Host key verified against `known_hosts_file`; **required** unless `allow_insecure_host_key: true` (testing only).
 - Object key: `<key_prefix>/<archive-basename>` (prefix optional). SFTP remote path: `<remote_dir>/<archive-basename>`.
-- Runs **after** archive write and success notify; **upload errors do not fail** the collect command (logged at ERROR).
+- Runs **after** archive write and **before** success notify. If any provider fails, collect exits **6** (`ExitUploadFailed`) after attempting remaining providers when `continue_on_error` is true; notify receives a **failure** alert describing the upload error when notify is enabled. A notify failure after a successful upload still exits **4**.
 - **`--no-upload`** / `GROOT_NO_UPLOAD=1` skips upload entirely.
 
 ### S3 example

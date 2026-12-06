@@ -178,7 +178,10 @@ func (s *Service) Run(ctx context.Context) (Summary, error) {
 	s.enrichSummary(ctx, &summary)
 
 	if s.cfg.Collection.RedactSecrets {
-		s.runRedactPass(captureDir)
+		if err := s.runRedactPass(captureDir); err != nil {
+			summary.Duration = time.Since(start)
+			return summary, fmt.Errorf("redact-secrets: %w", err)
+		}
 	}
 
 	podResources, err := s.writeWorkloadResourcesTable(ctx, captureDir)
@@ -1045,8 +1048,10 @@ func contains(items []string, target string) bool {
 	return false
 }
 
-func (s *Service) runRedactPass(captureDir string) {
+func (s *Service) runRedactPass(captureDir string) error {
 	if err := RedactCaptureLogs(captureDir, s.cfg.Collection.RedactPatterns); err != nil {
 		s.invokeOnFailed("redact-secrets", err)
+		return err
 	}
+	return nil
 }

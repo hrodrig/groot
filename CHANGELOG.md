@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - **Redaction contract (1.3.x #100):** default `collection.redact_secrets` **true**; scan `.log`/`.txt`/`.tsv` (including `resources.txt` env values and last-applied annotations); keep secret key names when practical; **fail closed** if the redaction pass or an invalid `redact_patterns` entry errors (abort before archive/upload).
+- **`config view` credential scrub (1.3.x #101):** `extra_kubectl` `config view` output applies `ShortenConfig` and redacts password, auth-provider config, and exec env before writing into the capture.
 - **Private capture modes (1.3.x #102):** capture directories `0700`; capture files and the `.tar.gz` `0600`.
 
 ### Changed

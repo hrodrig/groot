@@ -314,7 +314,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("notify.retry.max_attempts", 3)
 	v.SetDefault("notify.retry.initial_backoff", "1s")
 	v.SetDefault("notify.retry.max_backoff", "10s")
-	v.SetDefault("collection.redact_secrets", false)
+	v.SetDefault("collection.redact_secrets", true)
 	v.SetDefault("upload.enabled", false)
 	v.SetDefault("upload.continue_on_error", true)
 	v.SetDefault("upload.timeout", "5m")

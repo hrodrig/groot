@@ -140,8 +140,8 @@ Partial job failures inside collect remain **non-fatal** by default; they are co
 | `include_node_logs` | `true` | Per-node host logs via `…/proxy/logs/messages` → `nodes/<node>.log`; optional kubelet log query → `nodes/<node>-kubelet.log`. Both job types are optional (failure does not abort the run). |
 | `node_log_tail_lines` | `5000` | When kubelet log query runs: `0` = API default; `>0` adds `tailLines`. Ignored for the messages proxy. |
 | `include_pod_metrics` | `true` | Cluster-wide `top pods` when metrics-server available. |
-| `redact_secrets` | `false` | When `true`, scan collected `*.log` files and replace likely secret values before archiving. |
-| `redact_patterns` | `[]` | Optional extra regex patterns (RE2 syntax); invalid patterns fail at collect time. |
+| `redact_secrets` | `true` | When `true`, scan collected text captures (`.log`, `.txt`, `.tsv`, including `resources.txt`) and replace likely secret values before archiving. Set `false` to opt out. |
+| `redact_patterns` | `[]` | Optional extra regex patterns (RE2 syntax); invalid patterns **fail the collect** (fail closed) before archive/upload. |
 
 ### `notify`
 
@@ -221,7 +221,7 @@ After all jobs complete (and before the capture folder is removed), `extras/mani
 ### Job execution
 
 - Jobs built from: base diagnostics, `extra_kubectl`, node details/logs, namespace resources, pod logs (filtered by `targets`), metrics, RCA writers.
-- When `redact_secrets` is `true`, collected `*.log` files are scanned and likely secret values replaced with `[REDACTED]` after jobs complete and before `extras/manifest.json` and archiving.
+- When `redact_secrets` is `true` (the default), collected text captures (`.log`, `.txt`, `.tsv`) are scanned and likely secret values replaced with `[REDACTED]` after jobs complete and before `extras/manifest.json` and archiving. Key names are preserved when practical (`DB_PASSWORD=[REDACTED]`). `resources.txt` also clears container `env[].value` and `kubectl.kubernetes.io/last-applied-configuration` annotation bodies. If the redaction pass errors (including an invalid `redact_patterns` entry), collect **aborts** before archive/upload.
 - Workers run jobs concurrently up to `worker_concurrency`.
 - **Kubernetes API rate limit:** Groot sets client-go **`QPS=50`** and **`Burst=100`** on the shared REST config (`internal/kubeloader`). All collection jobs share one token bucket; workers compete for those tokens. **`worker_concurrency`** controls how many jobs run in parallel, not the QPS cap. On large clusters or slow apiserver, reduce **`worker_concurrency`** if you see long stalls or HTTP **429** responses. QPS/Burst are **not** YAML-configurable today (roadmap **#67**).
 - Optional jobs may fail without aborting the whole run (`Optional: true` on internal jobs).

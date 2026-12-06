@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Redaction contract (1.3.x #100):** default `collection.redact_secrets` **true**; scan `.log`/`.txt`/`.tsv` (including `resources.txt` env values and last-applied annotations); keep secret key names when practical; **fail closed** if the redaction pass or an invalid `redact_patterns` entry errors (abort before archive/upload).
+
 ### Changed
 
 - **Kind E2E is local-only:** remove the GitHub Actions **`E2E (kind)`** job; **`make ci`** no longer runs **`test-e2e-kind`**. Keep **`make test-e2e-kind`** / **`make e2e-kind`** for host runs (Docker + kind + kubectl). SPEC / CONTRIBUTING / testing docs updated. Operators must drop **`E2E (kind)`** from branch-protection required checks if it is still listed.

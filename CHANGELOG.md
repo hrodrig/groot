@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`config view` credential scrub (1.3.x #101):** `extra_kubectl` `config view` output applies `ShortenConfig` and redacts password, auth-provider config, and exec env before writing into the capture.
 - **Private capture modes (1.3.x #102):** capture directories `0700`; capture files and the `.tar.gz` `0600`.
 - **`DirToTarGz` close errors (1.3.x #103):** surface tar/gzip/file `Close` failures so a truncated archive fails the collect.
+- **`archive_sha256` sidecar (1.3.x #107):** write `<archive>.tar.gz.sha256` beside the archive after a successful pack.
 
 ### Changed
 

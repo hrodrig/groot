@@ -190,8 +190,9 @@ Validation: enabled channels must have non-empty credentials after env merge.
    - `<cluster>` resolution order: `cluster_name` config (if set) → kubeconfig cluster metadata → `kube-public/cluster-info` ConfigMap → API server host (sanitized) → `unknown-cluster`.
    - `<message-suffix>` from `--message` when non-empty after sanitization.
 3. After successful tar, **capture folder is deleted**; only `.tar.gz` remains.
-. **Archive integrity:** packing fails (collect abort, exit family **3**) if closing the tar, gzip, or destination file returns an error. A truncated archive must not be treated as success.
-
+4. **Permissions:** new capture directories are mode **`0700`**; capture files and the final **`.tar.gz`** are mode **`0600`** (owner-only).
+5. **Archive integrity:** packing fails (collect abort, exit family **3**) if closing the tar, gzip, or destination file returns an error. A truncated archive must not be treated as success.
+6. **Checksum sidecar:** after a successful pack, write `<archive>.tar.gz.sha256` beside the archive (hex digest + basename). The in-tar `extras/manifest.json` may omit a self-hash of the final `.tar.gz`.
 
 Tar paths are prefixed with the capture folder name (`<session>/…` inside the archive).
 

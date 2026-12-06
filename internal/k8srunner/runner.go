@@ -18,6 +18,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/kubernetes"
+	clientcmdapi "k8s.io/client-go/tools/clientcmd/api"
 	metricsv1beta1 "k8s.io/metrics/pkg/apis/metrics/v1beta1"
 	metricsversioned "k8s.io/metrics/pkg/client/clientset/versioned"
 	"sigs.k8s.io/yaml"
@@ -158,11 +159,41 @@ func (r *Runner) runConfig(argv []string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	redactKubeconfigForCapture(&raw)
 	if wantsYAML(argv[1:]) {
 		b, err := yaml.Marshal(raw)
 		return b, err
 	}
 	return json.MarshalIndent(raw, "", "  ")
+}
+
+// redactKubeconfigForCapture mirrors kubectl config view defaults: omit raw
+// key/cert bytes and redact tokens, then clear password / auth-provider /
+// exec env that ShortenConfig leaves behind.
+func redactKubeconfigForCapture(cfg *clientcmdapi.Config) {
+	if cfg == nil {
+		return
+	}
+	clientcmdapi.ShortenConfig(cfg)
+	for key, auth := range cfg.AuthInfos {
+		if auth.Password != "" {
+			auth.Password = "REDACTED"
+		}
+		if auth.AuthProvider != nil {
+			for k := range auth.AuthProvider.Config {
+				auth.AuthProvider.Config[k] = "REDACTED"
+			}
+		}
+		if auth.Exec != nil {
+			for i := range auth.Exec.Env {
+				if auth.Exec.Env[i].Value != "" {
+					auth.Exec.Env[i].Value = "REDACTED"
+				}
+			}
+			auth.Exec.Config = nil
+		}
+		cfg.AuthInfos[key] = auth
+	}
 }
 
 func wantsYAML(flags []string) bool {

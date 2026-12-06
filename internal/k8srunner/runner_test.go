@@ -392,6 +392,59 @@ users:
 	}
 }
 
+func TestRunner_runConfig_view_redactsCredentials(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	kc := filepath.Join(dir, "config")
+	content := `apiVersion: v1
+kind: Config
+current-context: c1
+contexts:
+- name: c1
+  context: {cluster: cl, user: u}
+clusters:
+- name: cl
+  cluster: {server: https://example}
+users:
+- name: u
+  user:
+    token: super-secret-token
+    password: hunter2
+    client-key-data: c2VjcmV0LWtleQ==
+    client-certificate-data: c2VjcmV0LWNlcnQ=
+    exec:
+      apiVersion: client.authentication.k8s.io/v1
+      command: fake-exec
+      env:
+      - name: AWS_SECRET_ACCESS_KEY
+        value: aws-secret-value
+`
+	if err := os.WriteFile(kc, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cs := fake.NewSimpleClientset()
+	r := New(cs, nil, cs.Discovery(), "https://x", kc)
+	out, err := r.Run(context.Background(), []string{"config", "view"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(out)
+	for _, secret := range []string{
+		"super-secret-token",
+		"hunter2",
+		"aws-secret-value",
+		"c2VjcmV0LWtleQ==",
+		"c2VjcmV0LWNlcnQ=",
+	} {
+		if strings.Contains(s, secret) {
+			t.Fatalf("secret %q still present in config view output: %s", secret, s)
+		}
+	}
+	if !strings.Contains(s, "REDACTED") {
+		t.Fatalf("expected REDACTED markers in %s", s)
+	}
+}
+
 func TestContainsVerb(t *testing.T) {
 	t.Parallel()
 	if !containsVerb([]string{"list", "get"}, "list") {

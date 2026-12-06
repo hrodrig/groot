@@ -255,7 +255,7 @@ Config validation (`ValidateExtraKubectl`) allows only:
 |------|-------|
 | `get`, `describe`, `top`, `logs` | Subset of resources/kinds in runner (see below) |
 | `api-resources`, `api-versions`, `version`, `cluster-info` | Discovery |
-| `config view` | Optional `-o` / `--output` after `view` |
+| `config view` | Optional `-o` / `--output` after `view`. Stored output uses `clientcmdapi.ShortenConfig` plus password / auth-provider / exec-env scrubbing so tokens, client key/cert data, passwords, and exec secrets are not written into the capture. |
 | `auth can-i` | Authorization check |
 
 **Rejected at config load:** `explain`, `wait`, and any other verb.

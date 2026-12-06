@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **`config view` credential scrub (1.3.x #101):** `extra_kubectl` `config view` output applies `ShortenConfig` and redacts password, auth-provider config, and exec env before writing into the capture.
+
 ### Changed
 
 - **Kind E2E is local-only:** remove the GitHub Actions **`E2E (kind)`** job; **`make ci`** no longer runs **`test-e2e-kind`**. Keep **`make test-e2e-kind`** / **`make e2e-kind`** for host runs (Docker + kind + kubectl). SPEC / CONTRIBUTING / testing docs updated. Operators must drop **`E2E (kind)`** from branch-protection required checks if it is still listed.

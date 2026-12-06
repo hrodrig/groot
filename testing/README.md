@@ -55,7 +55,7 @@ Legacy: `KIND_CLUSTER_NAME` is still honored if you run **`./scripts/e2e-kind.sh
 
 **Notes:**
 
-- **Local-only:** run **`make test-e2e-kind`** on a host with Docker, kind, and kubectl. It is **not** part of **`make ci`** and there is **no** GitHub Actions kind job.
+- **CI + local:** run **`make test-e2e-kind`** (also via **`make ci`**) on a host with Docker, kind, and kubectl. GitHub Actions job **`E2E (kind)`** is required (`#49`).
 - Override binary with **`GROOT_BIN=/path/to/groot`**; otherwise the script builds **`./bin/groot`** if missing.
 
 More detail: [docs/e2e-kind.md](../docs/e2e-kind.md).

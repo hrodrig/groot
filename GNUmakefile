@@ -246,8 +246,12 @@ scan: docker-build-amd64 docker-build-arm64
 	grype docker:$(IMAGE_AMD64)
 	grype docker:$(IMAGE_ARM64)
 
+GOVULNCHECK_VERSION ?= v1.10.0
+GOCYCLO_VERSION ?= v0.6.0
+GRYPE_IMAGE ?= anchore/grype:v0.122.1
+
 govulncheck:
-	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
 vulncheck: govulncheck
 
@@ -255,7 +259,7 @@ ci: fmt-check lint gocyclo test test-e2e-kind
 	@echo "OK: ci (fmt-check, golangci-lint, gocyclo, test, test-e2e-kind)"
 
 gocyclo:
-	go run github.com/fzipp/gocyclo/cmd/gocyclo@latest -over 14 .
+	go run github.com/fzipp/gocyclo/cmd/gocyclo@$(GOCYCLO_VERSION) -over 14 .
 
 # Directory scan with path exclusions; Docker fallback via anchore/grype image.
 grype:
@@ -263,7 +267,7 @@ grype:
 		grype dir:. $(GRYPE_DIR_EXCLUDES) --fail-on $(GRYPE_FAIL_ON); \
 	else \
 		echo "grype not found locally, using container image..."; \
-		docker run --rm --pull=always -v "$(CURDIR):/workspace" anchore/grype:latest \
+		docker run --rm --pull=always -v "$(CURDIR):/workspace" $(GRYPE_IMAGE) \
 			dir:/workspace $(GRYPE_DIR_EXCLUDES) --fail-on $(GRYPE_FAIL_ON); \
 	fi
 

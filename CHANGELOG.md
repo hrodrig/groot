@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Sigstore bundle:** GoReleaser signs `checksums.txt` as `checksums.txt.sigstore.json` (`cosign sign-blob --bundle`) instead of legacy `.sig`/`.pem`.
+- **Verified install script:** add `scripts/install.sh` with fail-closed SHA-256 checksums and optional cosign bundle verify.
+- **GoReleaser:** bump to **v2.20.3**.
+
 ## [1.3.5] - 2026-12-07
 
 Patch — archive-trust contract (**#100**–**#107**), kind E2E restored (**#49**), supply-chain CI hardening.

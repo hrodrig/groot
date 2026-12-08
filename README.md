@@ -115,6 +115,16 @@ That workflow supports **incident response**, **troubleshooting**, and **root ca
 
 ## Install or update
 
+**Verified install script** (checksums fail-closed; cosign verifies `checksums.txt.sigstore.json` when the release publishes the sigstore bundle):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/hrodrig/groot/main/scripts/install.sh | sh
+# pin: VERSION=v1.3.5 sh install.sh
+# custom bin dir: BINDIR=~/bin sh scripts/install.sh
+```
+
+Requires `curl` or `wget`, plus `sha256sum`/`shasum`. Cosign is optional but recommended for authenticity.
+
 Pre-built **`.deb`**, **`.rpm`**, **`.tar.gz`** (and **`.zip`** on Windows) are on **[GitHub Releases](https://github.com/hrodrig/groot/releases)** and **[latest release](https://github.com/hrodrig/groot/releases/latest)**. The **release** badge at the top of this README shows the current tag at a glance.
 
 **Why not a single `latest` URL for every file?** GitHub’s `…/releases/latest/download/<file>` only works if the **asset filename is identical** on every release. From **v0.6.0** onward, basenames embed the **git tag** (for example **`groot_v0.6.0_amd64.deb`**), matching the URL path (`…/download/v0.6.0/groot_v0.6.0_amd64.deb`). Older releases used **`groot_0.5.0_*`** (no `v` in the basename). Options: **pick names from the release page**, use the **snippet below**, or use the **badge**.

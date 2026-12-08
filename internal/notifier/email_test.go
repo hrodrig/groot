@@ -167,6 +167,24 @@ func TestEmailSender_Send_port587STARTTLS(t *testing.T) {
 	}
 }
 
+func TestEmailSender_Send_STARTTLSRequired(t *testing.T) {
+	srv := startFakeSMTP(t, fakeSMTPOptions{startTLS: false})
+	defer srv.Close()
+
+	e := &emailSender{
+		host:       "127.0.0.1",
+		port:       srv.port,
+		from:       "groot@example.com",
+		recipients: []string{"ops@example.com"},
+	}
+	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(srv.port))
+	msg := buildEmailMessage(e.from, e.recipients, "no starttls")
+	err := e.sendSTARTTLS(addr, nil, msg)
+	if err == nil || !strings.Contains(err.Error(), "STARTTLS required") {
+		t.Fatalf("err=%v want STARTTLS required", err)
+	}
+}
+
 func TestEmailSender_Send_authRequired(t *testing.T) {
 	srv := startFakeSMTP(t, fakeSMTPOptions{
 		requireAuth: true,

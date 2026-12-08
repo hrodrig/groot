@@ -8,7 +8,7 @@ User-facing overview: **[README.md](README.md)** and **[configs/groot.yml.sample
 
 When a roadmap item ships, update **CHANGELOG** (reference **`(band #N)`** in bullets) and mark the item **Done** here—or move highlights into the **Shipped** table.
 
-**Last reviewed:** 2026-12-01 (**v1.3.4** — k8s **0.37.3** + AWS/sftp/`google.golang.org/api` deps; archive-trust plan **`#49`**, **`#100`–`#107`** remains open in **1.3.x**; **`#99`** archive MCP stays **v1.4.0**)
+**Last reviewed:** 2026-12-07 (**v1.3.5** cut — archive-trust **`#100`–`#107`**, kind E2E **#49**, supply-chain CI; follow-ups **`#108`–`#112`** parked post-1.3.x; **`#99`** archive MCP stays **v1.4.0**)
 
 ### Versioning note
 
@@ -38,8 +38,8 @@ Bands group semver minors into planning horizons. Individual items carry **globa
 | **Shipped** | **v1.3.2** patch | Security / deps | Go **1.27.4** (**GO-2026-6859**); AWS SDK + `x/crypto`/`x/sys`/`pflag`/`sftp`/`google.golang.org/api`. |
 | **Shipped** | **v1.3.3** patch | Deps | AWS SDK (`config`/`credentials`/`s3`/`s3/manager`), GCS **1.71.0**, `google.golang.org/api` **0.316.0**. |
 | **Shipped** | **v1.3.4** patch | Deps | k8s **0.37.3**; AWS SDK stack; `sftp` **1.13.13**; `google.golang.org/api` **0.317.0**. |
-| **Next** | **1.3.x** archive trust | Contract | [plan-1.3.0.md](docs/plan-1.3.0.md) — **#49**, **#100**–**#107** (still in **1.3.x**). Before **#32** / **#56**. |
-| **Then** | **#32** multi-cluster collect | Multi-cluster | [plan-1.0.0.md](docs/plan-1.0.0.md) post-1.0 order. |
+| **Shipped** | **v1.3.5** patch | Contract / CI | Archive trust **#100**–**#107**; kind E2E **#49** restored; Actions SHA pins + coverage gate. |
+| **Next** | **#32** multi-cluster collect | Multi-cluster | [plan-1.0.0.md](docs/plan-1.0.0.md) post-1.0 order. After archive-trust release cut. |
 | **Then** | **#56** `groot diff` | Analysis | Shared `arcread` reader; natural follow-on to `#69`. |
 | Then | **#43** kubeconfig / `--context` | Multi-cluster | Operator ergonomics. |
 | Then | **#33** CI kind matrix | Platform | Documented minimum cluster version. |
@@ -66,6 +66,7 @@ GROOT is a **read-only log and context collector**: one **`groot collect`** prod
 - **`--output yaml`** for collect not implemented (#40 partial; JSON shipped).
 - **Multi-cluster**, **analyze**, **triggered watch**, **progress bar** — Band 4 only (`stream` live tail is out of philosophy; see Non-goals).
 - ~~**No `man(1)` / nfpm man install**~~ — shipped **v1.0.6** (#96 / GH #2).
+- **Collector polish (post-1.3.x, no dedicated ID yet):** full log buffers in memory under high concurrency; some `extra_kubectl` flags ignored without warning; SFTP remote name inserts `run_id` before `.gz` (`….tar.<run_id>.gz`).
 
 **Non-goals (do not expect these as product core):**
 
@@ -119,6 +120,7 @@ GROOT is a **read-only log and context collector**: one **`groot collect`** prod
 | **1.2.0** | 4 | **Toolchain:** Go **1.27.2**; golangci-lint **v2.14.0**; `x/net` **v0.60.0** (govulncheck); client-go **0.32.5** kept. |
 | **1.2.1** | 4 | **Security:** Go **1.27.3** (`crypto/x509` denylist, **CVE-2026-111943** / **GO-2026-6809**). Kind E2E fails CI (`#49`). |
 | **1.2.2** | 4 | **Security:** `go-jose/v4` **4.1.6** (**GHSA-mgcc-cww5-fp2q**); Dependabot `target-branch: develop`. |
+| **1.3.5** | 4 | **Patch:** archive trust **#100**–**#107**; kind E2E **#49** restored; supply-chain CI (Actions SHA pins, scanner pins, coverage gate). |
 | **1.3.4** | 4 | **Patch:** k8s client **0.37.3**; AWS SDK (`aws-sdk-go-v2` **1.48.2**, `config` **1.33.23**, `credentials` **1.21.5**, `s3` **1.116.2**, `s3/manager` **1.23.30**); `sftp` **1.13.13**; `google.golang.org/api` **0.317.0**. Archive trust remains open in **1.3.x**. |
 | **1.3.3** | 4 | **Patch:** AWS SDK (`config` **1.33.21**, `credentials` **1.21.3**, `s3` **1.116.0**, `s3/manager` **1.23.28**); GCS **1.71.0**; `google.golang.org/api` **0.316.0**. Archive trust remains open in **1.3.x**. |
 | **1.3.2** | 4 | **Patch:** Go **1.27.4** (**GO-2026-6859**); AWS SDK **1.48.0** stack + `x/crypto` **0.59.0** / `x/sys` **0.50.0** / `pflag` **1.1.0** / `sftp` **1.13.12** / `google.golang.org/api` **0.315.0**. Archive trust remains open in **1.3.x**. |
@@ -234,8 +236,8 @@ Themes (labels for contribute/vote — item IDs unchanged):
 | **Multi-cluster** | Federated collect, context selection | #32, #43 |
 | **Triggered collect** | Watch critical signals → collect → upload → notify | #55 (reframed; not live tail) |
 | **Analysis** | Offline heuristics on archives | #69, #56, #62, #99 |
-| **Platform** | Managed clouds, CI matrix, edge | #33, #58, #49, #59 |
-| **Collector / UX** | Progress, flags, redaction, TUI | #44–#45, #54, #66–#68, #70–#72, #77–#78, #100–#103, #107 |
+| **Platform** | Managed clouds, CI matrix, edge, CI pin | #33, #58, #49, #59, #112 |
+| **Collector / UX** | Progress, flags, redaction, TUI | #44–#45, #54, #66–#68, #70–#72, #77–#78, #100–#103, #107–#111 |
 | **Ecosystem** | Packages, hooks, dashboards, community, upload sinks | #46–#53, #61, #63, #65, #73–#76, **#96**, **#97**, **#98** |
 
 **Explicitly out of philosophy:** live **`groot stream`** / continuous log tail (#41) — see Known gaps / Non-goals. Prefer shippers or `kubectl` for that job.
@@ -246,17 +248,31 @@ Themes (labels for contribute/vote — item IDs unchanged):
 
 | # | Band | Item | Status |
 |---|------|------|--------|
-| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Remove `continue-on-error` from `test-e2e-kind`. Local `make ci` runs the same harness. | **Done (v1.2.1)** |
-| 100 | 4 | **Redaction contract:** fix patterns (Bearer leftover, JSON keys, spaced values, keep the key name); fail the collect if redaction is on and the pass fails; scan text captures including `resources.txt` (`env[].value`); default `collection.redact_secrets` **true**. | Pending (1.3.0) |
-| 101 | 4 | **`config view` redaction:** do not write token, client-key-data, client-certificate-data, password, or exec credentials into the capture. | Pending (1.3.0) |
-| 102 | 4 | **Private capture modes:** directories `0700`, capture files and the `.tar.gz` `0600`. | Pending (1.3.0) |
-| 103 | 4 | **`DirToTarGz` close errors:** surface `Close` failures instead of uploading a truncated archive. | Pending (1.3.0) |
-| 107 | 4 | **`archive_sha256` sidecar** next to the `.tar.gz` (reopens the **#81** gap; the hash cannot live inside the tar). | Pending (1.3.0) |
-| 104 | 4 | **SMTP STARTTLS required** on port 587. Do not authenticate in cleartext when STARTTLS is missing. | Pending (1.3.0) |
-| 105 | 4 | **LLM paste fence:** excerpts cannot break the Markdown code fence. | Pending (1.3.0) |
-| 106 | 4 | **Upload, then notify.** Non-zero exit if any upload fails (changes SPEC §10). Notify reports the upload outcome. | Pending (1.3.0) |
+| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Shipped in **v1.2.1**; briefly marked local-only after a bad kind download was mistaken for infra flake; **restored** as required with hardened CI install (`curl -fsSL` + ELF check). | **Done (v1.2.1)** |
+| 100 | 4 | **Redaction contract:** fix patterns (Bearer leftover, JSON keys, spaced values, keep the key name); fail the collect if redaction is on and the pass fails; scan text captures including `resources.txt` (`env[].value`); default `collection.redact_secrets` **true**. | **Done (v1.3.5)** |
+| 101 | 4 | **`config view` redaction:** do not write token, client-key-data, client-certificate-data, password, or exec credentials into the capture. | **Done (v1.3.5)** |
+| 102 | 4 | **Private capture modes:** directories `0700`, capture files and the `.tar.gz` `0600`. | **Done (v1.3.5)** |
+| 103 | 4 | **`DirToTarGz` close errors:** surface `Close` failures instead of uploading a truncated archive. | **Done (v1.3.5)** |
+| 107 | 4 | **`archive_sha256` sidecar** next to the `.tar.gz` (reopens the **#81** gap; the hash cannot live inside the tar). | **Done (v1.3.5)** |
+| 104 | 4 | **SMTP STARTTLS required** on port 587. Do not authenticate in cleartext when STARTTLS is missing. | **Done (v1.3.5)** |
+| 105 | 4 | **LLM paste fence:** excerpts cannot break the Markdown code fence. | **Done (v1.3.5)** |
+| 106 | 4 | **Upload, then notify.** Non-zero exit if any upload fails (changes SPEC §10). Notify reports the upload outcome. | **Done (v1.3.5)** |
 
-**Out of 1.3.0 (rejected, not deferred):** `arcread` re-read performance, lowering the 16 GiB decompressed cap, CI action SHA pinning / `@latest` scanners / checksum-less `curl`. **#99** archive MCP is **v1.4.0**.
+**Validation (Claude audit 2026-12-05):** archive-trust **`#100`–`#107`** shipped in **v1.3.5** (redaction, config-view scrub, private modes, DirToTarGz close, SHA-256 sidecar, SMTP STARTTLS, LLM fence, upload-before-notify / exit **6**). Remaining audit follow-ups: S5/`get --raw` → **`#108`**; S6 credentialful notify errors → **`#109`**; S8 CWD `./groot.yml` → **`#110`**; F5 init-container logs → **`#111`**; CI pin → **`#112`**.
+
+**Out of 1.3.0 (rejected here, not deferred as IDs):** `arcread` re-read performance; lowering the 16 GiB decompressed cap or the 100 000 file cap. **CI supply-chain pins** moved to deferred **`#112`** (no longer “rejected forever”). **#99** archive MCP is **v1.4.0**.
+
+### Post-1.3.x — audit follow-ups
+
+Parked after archive-trust `#100`–`#107`. Do not block the 1.3.x cut.
+
+| # | Band | Item | Status |
+|---|------|------|--------|
+| 108 | 4 | **Restrict `extra_kubectl` `get --raw`:** allowlist of paths and/or an explicit opt-in; prevent dumping Secrets via raw API. | Pending |
+| 109 | 4 | **Sanitize notify/upload errors:** do not print full webhook URLs or Telegram bot tokens on stderr / CronJob logs. | Pending |
+| 110 | 4 | **CWD config hardening:** always log which config file loaded; tighten trust for uploads/notify/`extra_kubectl` from `./groot.yml`. | Pending |
+| 111 | 4 | **Init container logs:** include `Spec.InitContainers` when capturing pod logs (startup failures). | Pending |
+| 112 | 4 | **CI supply-chain pins:** pin GitHub Actions by SHA; pin `govulncheck` / Grype image digests; checksum kind/kubectl installs. | Pending |
 
 ### Theme: Multi-cluster
 
@@ -293,9 +309,10 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 | # | Band | Item | Status |
 |---|------|------|--------|
 | 33 | 4 | **CI matrix**: kind E2E against more than one Kubernetes minor; documented minimum cluster version. | Pending |
-| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Drop `continue-on-error` on `test-e2e-kind`. Local `make ci` runs the same harness. CI kind is the cluster that proves collect still works. | **Done (v1.2.1)** |
+| 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Shipped in **v1.2.1**; required again after restoring the GHA job / `make ci` target. | **Done (v1.2.1)** |
 | 58 | 4 | **Edge/K3s/MicroK8s** adjustments. | Pending |
 | 59 | 4 | **E2E matrix expansion** (minikube, OpenShift local). | Pending |
+| 112 | 4 | **CI supply-chain pins:** Actions by SHA; pin `govulncheck` / Grype digests; checksum kind/kubectl installs. | Pending |
 
 ### Theme: Collector / UX
 
@@ -303,6 +320,10 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 |---|------|------|--------|
 | 44 | 4 | 🤝 **Progress bar / spinner** during collect. | Pending |
 | 45 | 4 | **`--dry-run-redact`** only. Patterns, default-on, fail-closed, and scope beyond `*.log` (including `resources.txt`) are **#100** (v1.3.0). | Pending |
+| 108 | 4 | **Restrict `get --raw`** in `extra_kubectl` (allowlist / opt-in). | Pending |
+| 109 | 4 | **Sanitize notify/upload error messages** (no webhook URL / bot token on stderr). | Pending |
+| 110 | 4 | **CWD `./groot.yml` hardening** (log path loaded; tighten trust for side effects). | Pending |
+| 111 | 4 | **Init container logs** in pod log capture. | Pending |
 | 66 | 4 | 🤝 **Label selector flag (`-l` / `--selector`)**. | Pending |
 | 67 | 4 | **Dynamic API rate limiting** (429 backoff). | Pending |
 | 68 | 4 | **Per-log `LimitBytes`**. | Pending |
@@ -347,4 +368,4 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 - **Security:** run **`make security`** before tag; keep `govulncheck` / **grype** green; triage CodeQL on the Security tab.
 - **Coverage:** merged statement gate **80%** (`COVER_MIN`); `coverage.out` is gitignored—do not commit.
 - **client-go / k8s.io pin:** bump `k8s.io/*` modules together; document tested cluster minor in README when matrix lands (#33).
-- **E2E:** `make ci` runs `test-e2e-kind` (Docker, kind, kubectl). The GitHub Actions job fails the CI workflow on error (**#49**).
+- **E2E:** **`make test-e2e-kind`** (Docker, kind, kubectl) — required in GitHub Actions **`E2E (kind)`** and local **`make ci`** (**#49**).

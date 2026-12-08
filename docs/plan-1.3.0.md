@@ -1,9 +1,10 @@
 # Plan 1.3.0 — archive trust
 
-**Status:** open (remaining items)  
-**Target band:** **`1.3.x`** (notify UX shipped in **`v1.3.0`**; archive-trust items below follow as **`1.3.1+`**)  
-**Roadmap:** **#49**, **#100**–**#107** — see [ROADMAP.md](../ROADMAP.md)  
-**Source:** audit `groot-all/groot/audits/auditoria-claude-20261015.txt` (static review of v1.2.0), plus the `archive_sha256` gap found while checking that review  
+**Status:** complete on `develop` (release cut pending)  
+**Target band:** **`1.3.x`** (notify UX shipped in **`v1.3.0`**; archive-trust items below follow as patches on the **1.3.x** line after **v1.3.4**)  
+**Roadmap:** **#100**–**#107** (kind E2E **#49** required in GHA / `make ci`) — see [ROADMAP.md](../ROADMAP.md)  
+
+**Source:** Claude audit **2026-10-15** (static review of v1.2.0) plus `archive_sha256` gap; re-validated by Claude audit **2026-12-05** against the v1.3.4 line (`develop`).  
 **Delivery:** topic branch → PR into `develop` per item (or a tight pair). Do not mix the `VERSION` bump into these PRs. Version cuts are separate `chore/release-*` PRs.
 
 ---
@@ -16,7 +17,7 @@ Kind E2E on the PR is the cluster that proves collect still does that. There is 
 
 ## Merge order
 
-1. **#49** — `test-e2e-kind` fails the PR (`continue-on-error` removed). `make ci` runs the same harness.
+1. **#49** — **`test-e2e-kind` fails the PR / `make ci`** (required). CI installs kind/kubectl with `curl -fsSL` + ELF verification.
 2. **#100** — redaction patterns, fail-closed pass, scope beyond `*.log`, default `redact_secrets: true`.
 3. **#101** — `config view` credential redaction.
 4. **#102** — `0700` directories, `0600` files and `.tar.gz`.
@@ -28,16 +29,16 @@ Kind E2E on the PR is the cluster that proves collect still does that. There is 
 
 ## Success criteria
 
-- [x] **#49** A red `make test-e2e-kind` fails GitHub Actions and local `make ci`. The job still runs on pull requests to `develop` and `main`.
-- [ ] **#100** With the default config, `Authorization: Bearer eyJ…`, `{"token":"abc"}`, `password: "hunter2 extra"`, and `DB_PASSWORD=x` do not leave a usable secret. The key name survives (`DB_PASSWORD=[REDACTED]`). `resources.txt` does not keep `env[].value`. A redaction error aborts before archive and upload. `redact_secrets: false` still opts out.
-- [ ] **#101** `extra_kubectl` `config view` output in the capture has token, client key, client certificate, password, and exec secrets redacted.
-- [ ] **#102** New capture directories are `0700`. New capture files and the `.tar.gz` are `0600`.
-- [ ] **#103** A `Close` error on the tar, gzip, or destination file fails the collect. A truncated archive is not uploaded.
-- [ ] **#107** After a successful collect, a sidecar next to the `.tar.gz` contains `archive_sha256` for that file. The hash is not expected inside the tar.
-- [ ] **#104** SMTP on port 587 does not send AUTH or message data when STARTTLS is absent.
-- [ ] **#105** An excerpt that contains a triple-backtick fence cannot close the LLM Markdown block early.
-- [ ] **#106** Upload runs before success notify. If any provider fails, the process exits non-zero and notify describes that failure. A notify failure after a successful upload still uses the notify exit code. `upload.continue_on_error` still tries the remaining providers.
-- [ ] SPEC, sample config, and `[Unreleased]` CHANGELOG match the behavior above, with `(1.3.x #N)` cites. `VERSION` stays **1.2.0** until `chore/release-1.3.0`.
+- [x] **#49** Kind E2E fails GHA/`make ci` (**v1.2.1**). Remains required; CI kind/kubectl install hardened after a bad download was mistaken for infra flake.
+- [x] **#100** With the default config, `Authorization: Bearer eyJ…`, `{"token":"abc"}`, `password: "hunter2 extra"`, and `DB_PASSWORD=x` do not leave a usable secret. The key name survives (`DB_PASSWORD=[REDACTED]`). `resources.txt` does not keep `env[].value`. A redaction error aborts before archive and upload. `redact_secrets: false` still opts out.
+- [x] **#101** `extra_kubectl` `config view` output in the capture has token, client key, client certificate, password, and exec secrets redacted.
+- [x] **#102** New capture directories are `0700`. New capture files and the `.tar.gz` are `0600`.
+- [x] **#103** A `Close` error on the tar, gzip, or destination file fails the collect. A truncated archive is not uploaded.
+- [x] **#107** After a successful collect, a sidecar next to the `.tar.gz` contains `archive_sha256` for that file. The hash is not expected inside the tar.
+- [x] **#104** SMTP on port 587 does not send AUTH or message data when STARTTLS is absent.
+- [x] **#105** An excerpt that contains a triple-backtick fence cannot close the LLM Markdown block early.
+- [x] **#106** Upload runs before success notify. If any provider fails, the process exits non-zero and notify describes that failure. A notify failure after a successful upload still uses the notify exit code. `upload.continue_on_error` still tries the remaining providers.
+- [x] SPEC, sample config, and `[Unreleased]` CHANGELOG match the behavior above, with `(1.3.x #N)` cites. Do **not** bump `VERSION` in these PRs; cut releases with separate `chore/release-*` PRs (current line is **1.3.x** after **v1.3.4**).
 
 ## SPEC surfaces
 
@@ -51,23 +52,30 @@ Kind E2E on the PR is the cluster that proves collect still does that. There is 
 | #104 | Port 587 continues when STARTTLS is not advertised | Refuse cleartext AUTH |
 | #105 | LLM excerpts sit in a triple-backtick fence | Fence cannot be terminated by excerpt text |
 | #106 | Notify, then upload; upload errors stay exit 0 | Upload, then notify; upload failure is its own non-zero exit |
-| #49 | Kind job is `continue-on-error: true`; `make ci` skips kind | Job failure fails the workflow; `make ci` runs `test-e2e-kind` |
+| #49 | Kind job blocked PRs / `make ci` | Required in GHA + `make ci`; hardened kind/kubectl install |
 
 ## Out of scope
 
-Rejected for this release, and not parked as follow-up work:
+Rejected for this release (no roadmap ID):
 
 - `arcread` re-reading the gzip for every member.
 - Lowering the 16 GiB decompressed cap or the 100 000 file cap.
-- Pinning GitHub Actions to SHAs, pinning `govulncheck@latest` / `grype:latest`, or checksum-pinning the kind/kubectl `curl` installs.
+
+Deferred after this cut (see ROADMAP **#108**–**#112**):
+
+- Restrict `get --raw` (**#108**).
+- Sanitize notify/upload errors (**#109**).
+- CWD `./groot.yml` hardening (**#110**).
+- Init container logs (**#111**).
+- CI Actions SHA / scanner digest / kind·kubectl checksum pins (**#112**).
 
 Still elsewhere:
 
 - **#45** `--dry-run-redact` only.
 - **#32** multi-cluster and **#56** `groot diff` (after this cut).
 - **#99** archive MCP, target **v1.4.0**, after redaction is on by default.
-- `chore/release-1.3.0` (`VERSION`, CHANGELOG cut, README badge, `make man-sync`, port sync, VHS `docs/demo.gif`).
+- Separate `chore/release-*` (`VERSION`, CHANGELOG cut, README badge, `make man-sync`, port sync, VHS `docs/demo.gif`).
 
 ## Release checklist (later, not this plan)
 
-Do not start until #49 and #100–#107 are on `develop` and `make release-check STRICT_RELEASE=1` is green. Follow **groot-release**: solo `chore/release-1.3.0` → `develop`, then PR `develop` → `main`, then annotated tag `v1.3.0` on `main`.
+Do not start a trust-band release cut until **#100**–**#107** are on `develop` and `make release-check STRICT_RELEASE=1` is green. Follow **groot-release**: solo `chore/release-*` → `develop`, then PR `develop` → `main`, then annotated tag on `main`.

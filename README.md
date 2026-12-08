@@ -5,7 +5,7 @@
 **☸** _Collect Kubernetes logs and cluster context into one archive_
 
 [![Release](https://img.shields.io/github/v/release/hrodrig/groot?display_name=tag&label=release&logo=github)](https://github.com/hrodrig/groot/releases)
-[![Version](https://img.shields.io/badge/version-1.3.4-blue)](https://github.com/hrodrig/groot/releases)
+[![Version](https://img.shields.io/badge/version-1.3.5-blue)](https://github.com/hrodrig/groot/releases)
 [![Go](https://img.shields.io/badge/Go-1.27.4-00ADD8?logo=go)](https://go.dev/)
 [![License](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
 [![pkg.go.dev](https://pkg.go.dev/badge/github.com/hrodrig/groot)](https://pkg.go.dev/github.com/hrodrig/groot)
@@ -607,8 +607,8 @@ Pod ↔ node placement at capture start is in **`extras/all-pod-node-placement.t
 | **`include_node_logs`** | When **`true`**, for each node: (1) **GET** **`/api/v1/nodes/<node>/proxy/logs/messages`** → **`nodes/<node>.log`** (host **`/var/log/messages`** when the kubelet serves it — common on **AKS** and other managed nodes); (2) **GET** **`/api/v1/nodes/<node>/proxy/logs/?query=kubelet`** (optional **`&tailLines=N`**) → **`nodes/<node>-kubelet.log`** when the cluster exposes the **Node Log Query** API (Kubernetes **1.27+**; often **404 on AKS**). **Both** jobs are **optional** (failure does not fail the run). |
 | **`node_log_tail_lines`** | When **`>0`**, appends **`tailLines`** to the optional kubelet log query (**default `5000`**). **`0`** omits **`tailLines`** (server default limit). Does not apply to the **`messages`** proxy. |
 | **`include_pod_metrics`** | When **`true`**, writes cluster-wide pod CPU/memory to **`extras/all-pods-top.txt`** (via **metrics.k8s.io**; requires **metrics-server** or an equivalent metrics provider). |
-| **`redact_secrets`** | When **`true`**, scans collected **`*.log`** files and replaces likely secret values with **`[REDACTED]`** before the manifest and archive (see [Secret redaction](#secret-redaction)). Default **`false`**. |
-| **`redact_patterns`** | Optional list of extra regex patterns (RE2 syntax). Invalid patterns fail at collect time. |
+| **`redact_secrets`** | When **`true`** (default), scans collected text captures (`.log`, `.txt`, `.tsv`, including `resources.txt`) and replaces likely secret values with **`[REDACTED]`** before the manifest and archive (see [Secret redaction](#secret-redaction)). Set **`false`** to opt out. |
+| **`redact_patterns`** | Optional list of extra regex patterns (RE2 syntax). Invalid patterns **fail the collect** (fail closed). |
 | **`extra_kubectl`** | List of extra **read-only** argv lines (allowlisted verbs; split on whitespace, **no shell**). Groot executes them in-process with **client-go**. See the note below on allowed verbs. |
 
 #### Kubernetes API rate limiting
@@ -968,10 +968,10 @@ This repository ships the **CLI**, **packages**, and **`ghcr.io/hrodrig/groot`**
 | On-demand collect (HTTP → Job) | **[groot-trigger](https://github.com/hrodrig/groot-trigger)** |
 | Archive catalog on a VPS (**gfs**) | **[groot-share](https://github.com/hrodrig/groot-share)** — deploy: **[groot-share-selfhosted](https://github.com/hrodrig/groot-share-selfhosted)** |
 
-Pull the image from here (pin to the [version badge](#readme-top) — currently **`v1.3.4`**):
+Pull the image from here (pin to the [version badge](#readme-top) — currently **`v1.3.5`**):
 
 ```bash
-docker pull ghcr.io/hrodrig/groot:v1.3.4
+docker pull ghcr.io/hrodrig/groot:v1.3.5
 ```
 
 In-cluster behavior (CronJob, RBAC, `/out` volume) is documented in [SPEC §8](SPECIFICATIONS.md#8-runtime-and-kubernetes-access). See [Groot family](#groot-family) for the full companion map.
@@ -1017,7 +1017,7 @@ Bare **`docker run ghcr.io/hrodrig/groot`** prints **`--help`** (the image ships
 
 Collected logs may contain sensitive data (secrets, PII, credentials). Handle archives according to your security policy.
 
-Optional **`collection.redact_secrets`** reduces accidental exposure in **`*.log`** files but is **not** a guarantee — review before sharing archives externally. Restrict access to **`output_dir`** and in-cluster PVCs; keep notify credentials in env/Secrets, not committed ConfigMaps.
+Optional **`collection.redact_secrets`** (default **`true`**) reduces accidental exposure in text captures but is **not** a guarantee — review before sharing archives externally. Restrict access to **`output_dir`** and in-cluster PVCs; keep notify credentials in env/Secrets, not committed ConfigMaps.
 
 [↑ Back to top](#readme-top)
 

@@ -93,7 +93,8 @@ This document is the source of truth for **observable behavior** and test expect
 | 2 | Kubernetes client / API error (auth, list, handshake) |
 | 3 | Collect aborted (timeout, archive failure); also **archive open/read failure** for `inspect` / `analyze` |
 | 4 | Notify delivery failed |
-| 5 | Reserved — partial failures ≥ threshold in opt-in `--strict` mode (`--strict` flag, default threshold 1; see [plan-0.9.0.md](docs/plan-0.9.0.md)) |
+| 5 | Partial failures ≥ threshold in opt-in `--strict` mode (`--strict` flag, default threshold 1; see [plan-0.9.0.md](docs/plan-0.9.0.md)) |
+| 6 | Post-collect upload failed (one or more providers; archive still on disk) |
 
 \`\`\`
 Partial job failures inside collect remain **non-fatal** by default; they are counted in `Summary` and logged.
@@ -140,8 +141,8 @@ Partial job failures inside collect remain **non-fatal** by default; they are co
 | `include_node_logs` | `true` | Per-node host logs via `…/proxy/logs/messages` → `nodes/<node>.log`; optional kubelet log query → `nodes/<node>-kubelet.log`. Both job types are optional (failure does not abort the run). |
 | `node_log_tail_lines` | `5000` | When kubelet log query runs: `0` = API default; `>0` adds `tailLines`. Ignored for the messages proxy. |
 | `include_pod_metrics` | `true` | Cluster-wide `top pods` when metrics-server available. |
-| `redact_secrets` | `false` | When `true`, scan collected `*.log` files and replace likely secret values before archiving. |
-| `redact_patterns` | `[]` | Optional extra regex patterns (RE2 syntax); invalid patterns fail at collect time. |
+| `redact_secrets` | `true` | When `true`, scan collected text captures (`.log`, `.txt`, `.tsv`, including `resources.txt`) and replace likely secret values before archiving. Set `false` to opt out. |
+| `redact_patterns` | `[]` | Optional extra regex patterns (RE2 syntax); invalid patterns **fail the collect** (fail closed) before archive/upload. |
 
 ### `notify`
 
@@ -154,7 +155,7 @@ Each channel: `enabled` + credentials. Multiple destinations: **`;`-separated** 
 | Teams | `notify.teams.webhook_url` | `GROOT_NOTIFY_TEAMS_WEBHOOK_URL` |
 | Telegram | `token`, `chat_id` | `GROOT_NOTIFY_TELEGRAM_TOKEN`, `GROOT_NOTIFY_TELEGRAM_CHAT_ID` |
 | Generic JSON | `webhook_url`, `json_key` (default `text`), `headers`, `extra_fields`, `body_template`, `hmac_secret`, `hmac_header` (default `X-Groot-Signature`) | `GROOT_NOTIFY_GENERIC_WEBHOOK_URL`, `GROOT_NOTIFY_GENERIC_HMAC_SECRET` |
-| Email | `host`, `port` (default `587`), `username`, `password`, `from`, `to`, `use_tls`, `skip_verify` | `GROOT_NOTIFY_EMAIL_HOST`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO` |
+| Email | `host`, `port` (default `587`), `username`, `password`, `from`, `to`, `use_tls`, `skip_verify` | `GROOT_NOTIFY_EMAIL_HOST`, `_USERNAME`, `_PASSWORD`, `_FROM`, `_TO`. Port **587** requires the server to advertise **STARTTLS**; AUTH/message are not sent in cleartext when STARTTLS is missing. |
 | PagerDuty v2 | `routing_key`, `severity` (default `warning`), `source` (default `groot`) | `GROOT_NOTIFY_PAGERDUTY_ROUTING_KEY |
 
 **On failure (`notify.on_failure`):**
@@ -190,6 +191,9 @@ Validation: enabled channels must have non-empty credentials after env merge.
    - `<cluster>` resolution order: `cluster_name` config (if set) → kubeconfig cluster metadata → `kube-public/cluster-info` ConfigMap → API server host (sanitized) → `unknown-cluster`.
    - `<message-suffix>` from `--message` when non-empty after sanitization.
 3. After successful tar, **capture folder is deleted**; only `.tar.gz` remains.
+4. **Permissions:** new capture directories are mode **`0700`**; capture files and the final **`.tar.gz`** are mode **`0600`** (owner-only).
+5. **Archive integrity:** packing fails (collect abort, exit family **3**) if closing the tar, gzip, or destination file returns an error. A truncated archive must not be treated as success.
+6. **Checksum sidecar:** after a successful pack, write `<archive>.tar.gz.sha256` beside the archive (hex digest + basename). The in-tar `extras/manifest.json` may omit a self-hash of the final `.tar.gz`.
 
 Tar paths are prefixed with the capture folder name (`<session>/…` inside the archive).
 
@@ -221,7 +225,7 @@ After all jobs complete (and before the capture folder is removed), `extras/mani
 ### Job execution
 
 - Jobs built from: base diagnostics, `extra_kubectl`, node details/logs, namespace resources, pod logs (filtered by `targets`), metrics, RCA writers.
-- When `redact_secrets` is `true`, collected `*.log` files are scanned and likely secret values replaced with `[REDACTED]` after jobs complete and before `extras/manifest.json` and archiving.
+- When `redact_secrets` is `true` (the default), collected text captures (`.log`, `.txt`, `.tsv`) are scanned and likely secret values replaced with `[REDACTED]` after jobs complete and before `extras/manifest.json` and archiving. Key names are preserved when practical (`DB_PASSWORD=[REDACTED]`). `resources.txt` also clears container `env[].value` and `kubectl.kubernetes.io/last-applied-configuration` annotation bodies. If the redaction pass errors (including an invalid `redact_patterns` entry), collect **aborts** before archive/upload.
 - Workers run jobs concurrently up to `worker_concurrency`.
 - **Kubernetes API rate limit:** Groot sets client-go **`QPS=50`** and **`Burst=100`** on the shared REST config (`internal/kubeloader`). All collection jobs share one token bucket; workers compete for those tokens. **`worker_concurrency`** controls how many jobs run in parallel, not the QPS cap. On large clusters or slow apiserver, reduce **`worker_concurrency`** if you see long stalls or HTTP **429** responses. QPS/Burst are **not** YAML-configurable today (roadmap **#67**).
 - Optional jobs may fail without aborting the whole run (`Optional: true` on internal jobs).
@@ -255,7 +259,7 @@ Config validation (`ValidateExtraKubectl`) allows only:
 |------|-------|
 | `get`, `describe`, `top`, `logs` | Subset of resources/kinds in runner (see below) |
 | `api-resources`, `api-versions`, `version`, `cluster-info` | Discovery |
-| `config view` | Optional `-o` / `--output` after `view` |
+| `config view` | Optional `-o` / `--output` after `view`. Stored output uses `clientcmdapi.ShortenConfig` plus password / auth-provider / exec-env scrubbing so tokens, client key/cert data, passwords, and exec secrets are not written into the capture. |
 | `auth can-i` | Authorization check |
 
 **Rejected at config load:** `explain`, `wait`, and any other verb.
@@ -373,7 +377,7 @@ Install: see **[groot-selfhosted](https://github.com/hrodrig/groot-selfhosted/bl
 
 ## 10. Post-collect upload
 
-Optional upload of the finished **`.tar.gz`** after notify on the success path.
+Optional upload of the finished **`.tar.gz`** **before** success notify on the success path (archive-trust **#106**).
 
 | Key | Type | Default | Behavior |
 |-----|------|---------|----------|
@@ -400,7 +404,7 @@ Optional upload of the finished **`.tar.gz`** after notify on the success path.
 - Credentials: **AWS** via standard `AWS_*` env vars (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / optional `AWS_SESSION_TOKEN` are **trimmed** of surrounding whitespace before use); **GCS** via `GOOGLE_APPLICATION_CREDENTIALS` (or workload identity in-cluster); **SFTP** via SSH key (`GROOT_UPLOAD_SFTP_IDENTITY_FILE`). When **`STORAGE_EMULATOR_HOST`** is set (local emulator / fake GCS), Groot uses that endpoint with no auth (standard client-go emulator path).
 - SFTP auth: **public-key only** (BatchMode — password/keyboard-interactive rejected). Host key verified against `known_hosts_file`; **required** unless `allow_insecure_host_key: true` (testing only).
 - Object key: `<key_prefix>/<archive-basename>` (prefix optional). SFTP remote path: `<remote_dir>/<archive-basename>`.
-- Runs **after** archive write and success notify; **upload errors do not fail** the collect command (logged at ERROR).
+- Runs **after** archive write and **before** success notify. If any provider fails, collect exits **6** (`ExitUploadFailed`) after attempting remaining providers when `continue_on_error` is true; notify receives a **failure** alert describing the upload error when notify is enabled. A notify failure after a successful upload still exits **4**.
 - **`--no-upload`** / `GROOT_NO_UPLOAD=1` skips upload entirely.
 
 ### S3 example
@@ -437,7 +441,7 @@ Identity file from env: `GROOT_UPLOAD_SFTP_IDENTITY_FILE=/home/groot/.ssh/id_ed2
 |-------|-------------|
 | Unit | `go test -race ./...`; fake API via **`internal/kubetest`**; table-driven **`k8srunner`** tests. |
 | Coverage | Merged statement coverage ≥ **80%** (`COVER_MIN`, `make cover`). |
-| E2E | **`make test-e2e-kind`** (kind + Docker). **`make ci`** runs it after fmt, lint, gocyclo, and `go test` (ROADMAP **1.3.x #49**). The GitHub Actions job **`test-e2e-kind`** fails the CI workflow when kind fails. |
+| E2E | **`make test-e2e-kind`** (kind + Docker + kubectl). Required in GitHub Actions job **`E2E (kind)`** and in local **`make ci`** (`1.3.x #49`). |
 | Security | `make security` (govulncheck, gocyclo, grype) before release; CodeQL on GitHub. |
 
 When behavior in this document changes, update **SPEC**, **ROADMAP** item status, and **CHANGELOG** (`(band #N)` references) in the same change set or release.
@@ -537,7 +541,7 @@ Opens a local `groot collect` archive and emits evidence-backed heuristic **hint
 
 - `text` — executive Markdown; includes `run_id` / `archive_sha256` when present in manifest.
 - `json` — same findings model (`Report`) as Markdown renderers.
-- `llm` — paste pack with assistant instructions, ranked findings, head/tail omit markers under a **32 KiB** byte budget, and an explicit secrets warning (collect-time redaction may not cover all cited member types).
+- `llm` — paste pack with assistant instructions, ranked findings, head/tail omit markers under a **32 KiB** byte budget, and an explicit secrets warning (collect-time redaction may not cover all cited member types). Evidence excerpts use a Markdown fence long enough that triple-backticks inside the excerpt cannot close the fence early.
 
 **Analyze-local member read caps** (after open; optional members degrade with Notes, not exit 3):
 

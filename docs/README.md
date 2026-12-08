@@ -20,14 +20,18 @@
 
 ## Terminal demo (VHS)
 
-From the repository root:
+[`demo.tape`](demo.tape) drives [Charm VHS](https://github.com/charmbracelet/vhs) to record a short CLI walkthrough into `docs/demo.gif`.
+
+From the repository root (same family pattern as gghstats/pgwd):
 
 ```bash
 make install
 PATH="$(go env GOPATH)/bin:$PATH" bash -c "vhs docs/demo.tape"
 ```
 
-Prepend `$(go env GOPATH)/bin` when invoking VHS so an older Homebrew `groot` does not shadow the repo build.
+Use `bash -c` so the recorder does not inherit zsh/Oh My Zsh. Prepend `$(go env GOPATH)/bin` so a stale Homebrew binary does not shadow the VERSION build. The tape runs `make install >/dev/null` so host `BINDIR` paths are not recorded.
+
+Do not record absolute machine paths (`$HOME`, `GOPATH`, `pwd`). Commit an updated `docs/demo.gif` on every `VERSION` bump.
 
 See [README.md → Install or update](../README.md#install-or-update) for prerequisites.
 

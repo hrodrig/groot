@@ -139,15 +139,15 @@ checksum:
 # Cosign keyless signing (GitHub Actions OIDC). Requires `id-token: write`
 # in release.yml and sigstore/cosign-installer. Signs checksums.txt and
 # container images pushed to ghcr.io.
+# Cosign v3+: use --bundle (sigstore JSON); --output-signature/--output-certificate are deprecated.
 signs:
   - cmd: cosign
     env:
-      - COSIGN_EXPERIMENTAL=1
-    certificate: "${artifact}.pem"
+      - COSIGN_YES=true
+    signature: "${artifact}.sigstore.json"
     args:
       - sign-blob
-      - "--output-signature=${signature}"
-      - "--output-certificate=${certificate}"
+      - "--bundle=${signature}"
       - "${artifact}"
       - --yes
     artifacts: checksum

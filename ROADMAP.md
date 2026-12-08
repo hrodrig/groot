@@ -8,7 +8,7 @@ User-facing overview: **[README.md](README.md)** and **[configs/groot.yml.sample
 
 When a roadmap item ships, update **CHANGELOG** (reference **`(band #N)`** in bullets) and mark the item **Done** here—or move highlights into the **Shipped** table.
 
-**Last reviewed:** 2026-12-07 (**v1.3.5** cut — archive-trust **`#100`–`#107`**, kind E2E **#49**, supply-chain CI; follow-ups **`#108`–`#112`** parked post-1.3.x; **`#99`** archive MCP stays **v1.4.0**)
+**Last reviewed:** 2026-12-08 (**v1.3.6** cut — sigstore bundle + verified `install.sh` + GoReleaser **v2.20.3**; follow-ups **`#108`–`#112`** parked post-1.3.x; **`#99`** archive MCP stays **v1.4.0**)
 
 ### Versioning note
 
@@ -38,6 +38,7 @@ Bands group semver minors into planning horizons. Individual items carry **globa
 | **Shipped** | **v1.3.2** patch | Security / deps | Go **1.27.4** (**GO-2026-6859**); AWS SDK + `x/crypto`/`x/sys`/`pflag`/`sftp`/`google.golang.org/api`. |
 | **Shipped** | **v1.3.3** patch | Deps | AWS SDK (`config`/`credentials`/`s3`/`s3/manager`), GCS **1.71.0**, `google.golang.org/api` **0.316.0**. |
 | **Shipped** | **v1.3.4** patch | Deps | k8s **0.37.3**; AWS SDK stack; `sftp` **1.13.13**; `google.golang.org/api` **0.317.0**. |
+| **Shipped** | **v1.3.6** patch | Supply-chain | Sigstore bundle for `checksums.txt`; verified `scripts/install.sh`; GoReleaser **v2.20.3**. |
 | **Shipped** | **v1.3.5** patch | Contract / CI | Archive trust **#100**–**#107**; kind E2E **#49** restored; Actions SHA pins + coverage gate. |
 | **Next** | **#32** multi-cluster collect | Multi-cluster | [plan-1.0.0.md](docs/plan-1.0.0.md) post-1.0 order. After archive-trust release cut. |
 | **Then** | **#56** `groot diff` | Analysis | Shared `arcread` reader; natural follow-on to `#69`. |
@@ -120,6 +121,7 @@ GROOT is a **read-only log and context collector**: one **`groot collect`** prod
 | **1.2.0** | 4 | **Toolchain:** Go **1.27.2**; golangci-lint **v2.14.0**; `x/net` **v0.60.0** (govulncheck); client-go **0.32.5** kept. |
 | **1.2.1** | 4 | **Security:** Go **1.27.3** (`crypto/x509` denylist, **CVE-2026-111943** / **GO-2026-6809**). Kind E2E fails CI (`#49`). |
 | **1.2.2** | 4 | **Security:** `go-jose/v4` **4.1.6** (**GHSA-mgcc-cww5-fp2q**); Dependabot `target-branch: develop`. |
+| **1.3.6** | 4 | **Patch:** sigstore bundle + verified `install.sh` + GoReleaser **v2.20.3**. |
 | **1.3.5** | 4 | **Patch:** archive trust **#100**–**#107**; kind E2E **#49** restored; supply-chain CI (Actions SHA pins, scanner pins, coverage gate). |
 | **1.3.4** | 4 | **Patch:** k8s client **0.37.3**; AWS SDK (`aws-sdk-go-v2` **1.48.2**, `config` **1.33.23**, `credentials` **1.21.5**, `s3` **1.116.2**, `s3/manager` **1.23.30**); `sftp` **1.13.13**; `google.golang.org/api` **0.317.0**. Archive trust remains open in **1.3.x**. |
 | **1.3.3** | 4 | **Patch:** AWS SDK (`config` **1.33.21**, `credentials` **1.21.3**, `s3` **1.116.0**, `s3/manager` **1.23.28**); GCS **1.71.0**; `google.golang.org/api` **0.316.0**. Archive trust remains open in **1.3.x**. |

@@ -99,6 +99,11 @@ func RedactCaptureLogs(root string, extraPatterns []string) error {
 		if d.IsDir() {
 			return nil
 		}
+		// Skip symlinks: ReadFile/WriteFile would follow them and could
+		// rewrite files outside the capture tree (G703/G122).
+		if d.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
 		ext := strings.ToLower(filepath.Ext(d.Name()))
 		if _, ok := redactTextExt[ext]; !ok {
 			return nil

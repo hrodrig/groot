@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Capture redaction:** skip symlinks when rewriting capture logs so a planted link cannot redirect `WriteFile` outside the capture tree.
+- **Install checksum verify:** require an exact checksum line for the downloaded artifact; drop `sha256sum --ignore-missing` fail-open on Linux.
+
 ## [1.3.6] - 2026-12-08
 
 Patch — sigstore bundle + verified install script.

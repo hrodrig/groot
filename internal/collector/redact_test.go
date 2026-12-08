@@ -135,6 +135,29 @@ func TestRedactCaptureLogs_skipsBinaryExt(t *testing.T) {
 	}
 }
 
+func TestRedactCaptureLogs_skipsSymlink(t *testing.T) {
+	dir := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "outside.log")
+	secret := "password=outside-secret\n"
+	if err := os.WriteFile(outside, []byte(secret), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "trap.log")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := RedactCaptureLogs(dir, nil); err != nil {
+		t.Fatal(err)
+	}
+	out, err := os.ReadFile(outside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(out) != secret {
+		t.Fatalf("symlink target was rewritten: %q", out)
+	}
+}
+
 func TestRedactCaptureLogs_invalidPattern(t *testing.T) {
 	dir := t.TempDir()
 	err := RedactCaptureLogs(dir, []string{"("})

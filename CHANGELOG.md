@@ -27,6 +27,8 @@ Patch — Go **1.27.5**, scanner gates, CI supply-chain pins (**1.3.x #112**), a
 - **`scripts/verify.sh`:** check a downloaded release artifact against `checksums.txt` (fail-closed) and the sigstore bundle when cosign is installed.
 - **Capture redaction:** skip symlinks when rewriting capture logs so a planted link cannot redirect `WriteFile` outside the capture tree.
 - **Install checksum verify:** require an exact checksum line for the downloaded artifact; drop `sha256sum --ignore-missing` fail-open on Linux.
+- **Release tag guard:** fetch `origin/main` with full history so a tag that is on `main` is not rejected when it is not the current tip.
+- **gitleaks allowlist:** require both the fixture path and the fixture regex (`condition = "AND"`) so the test strings stay allowed only in `internal/k8srunner/runner_test.go`.
 
 ### Changed
 

@@ -5,6 +5,7 @@ useDefault = true
 
 [[allowlists]]
 description = "Redaction unit-test fixtures in runner_test.go are not live credentials"
+condition = "AND"
 paths = ['''internal/k8srunner/runner_test\.go''']
 regexTarget = "line"
 regexes = [

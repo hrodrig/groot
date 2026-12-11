@@ -48,7 +48,7 @@ func (u *sftpUploader) Upload(ctx context.Context, archivePath string, summary c
 		remotePath = base + "." + summary.RunID + ext
 	}
 
-	f, err := os.Open(archivePath)
+	f, err := os.Open(archivePath) // #nosec G304 -- archive path is the collect output produced by this process
 	if err != nil {
 		return nil, fmt.Errorf("open archive: %w", err)
 	}
@@ -102,7 +102,7 @@ func (u *sftpUploader) dialSSH(ctx context.Context, host string) (*ssh.Client, e
 		return nil, fmt.Errorf("identity_file is required (set via GROOT_UPLOAD_SFTP_IDENTITY_FILE)")
 	}
 
-	keyBytes, err := os.ReadFile(identityFile)
+	keyBytes, err := os.ReadFile(identityFile) // #nosec G304 -- identity file path comes from operator configuration
 	if err != nil {
 		return nil, fmt.Errorf("read identity file %s: %w", identityFile, err)
 	}
@@ -120,7 +120,7 @@ func (u *sftpUploader) dialSSH(ctx context.Context, host string) (*ssh.Client, e
 		}
 		hostKeyCallback = cb
 	} else if u.cfg.AllowInsecureHostKey {
-		hostKeyCallback = ssh.InsecureIgnoreHostKey()
+		hostKeyCallback = ssh.InsecureIgnoreHostKey() // #nosec G106 -- operator opt-in via allow_insecure_host_key for tests only
 	} else {
 		return nil, fmt.Errorf("known_hosts_file is required (set upload.sftp.known_hosts_file or GROOT_UPLOAD_SFTP_KNOWN_HOSTS; or allow_insecure_host_key: true for testing only)")
 	}
@@ -152,7 +152,7 @@ func (u *sftpUploader) dialSSH(ctx context.Context, host string) (*ssh.Client, e
 
 	c, chans, reqs, err := ssh.NewClientConn(conn, addr, sshCfg)
 	if err != nil {
-		conn.Close()
+		_ = conn.Close() // #nosec G104 -- close error is not actionable while returning the handshake error
 		var hostKeyErr *knownhosts.KeyError
 		if errors.As(err, &hostKeyErr) {
 			return nil, fmt.Errorf("host key verification failed for %s: %w", addr, err)

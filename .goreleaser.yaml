@@ -211,8 +211,6 @@ dockers_v2:
 # Cosign keyless signing for container manifests built by dockers_v2.
 docker_signs:
   - cmd: cosign
-    env:
-      - COSIGN_EXPERIMENTAL=1
     args:
       - sign
       - "${artifact}@${digest}"

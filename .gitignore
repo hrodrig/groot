@@ -7,6 +7,7 @@
 !.dockerignore
 !.goreleaser.yaml
 !.golangci.yml
+!.gitleaks.toml
 !.github/
 !.github/**
 
@@ -38,6 +39,10 @@
 
 !scripts/
 !scripts/**
+
+# CI helpers (patch coverage gate)
+!tools/
+!tools/**
 
 !contrib/
 !contrib/**

@@ -1,10 +1,9 @@
-# Codecov for GROOT (Go). CI should upload `coverage.out` (see `make cover`).
-# https://docs.codecov.com/docs/codecov-yaml
-# Local merged coverage gate: `make cover` (COVER_MIN defaults to 80 — Makefile).
-
-codecov:
-  require_ci_to_pass: yes
-
+# Codecov: PR comments / UI. Merge gate for patch coverage is CI
+# "Patch coverage gate (≥80%)" (tools/coverpatch), not codecov/patch status.
+# Project total remains gated by `make cover` (≥ COVER_MIN, default 80%).
+#
+# Do not set notify.wait_for_ci / require_ci_to_pass: third-party check suites
+# often stay "queued" forever.
 coverage:
   precision: 2
   round: down
@@ -12,19 +11,24 @@ coverage:
   status:
     project:
       default:
-        # Keep in sync with Makefile COVER_MIN
-        target: 80%
-        threshold: 1%
+        # Informational only — hard floor is CI "Coverage gate (make cover / COVER_MIN)".
+        informational: true
+        target: auto
     patch:
       default:
+        target: 80%
+        threshold: 0%
+        # Informational: hard gate is CI "Patch coverage gate (≥80%)".
         informational: true
+        only_pulls: true
 
 comment:
-  layout: "header,diff,flags,files,footer"
+  layout: "reach,diff,flags,files"
   behavior: default
-  require_changes: true
+  require_changes: false
 
 ignore:
   - "bin/**"
   - "work/**"
   - "dist/**"
+  - "tools/**"

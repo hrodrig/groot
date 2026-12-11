@@ -8,7 +8,7 @@ User-facing overview: **[README.md](README.md)** and **[configs/groot.yml.sample
 
 When a roadmap item ships, update **CHANGELOG** (reference **`(band #N)`** in bullets) and mark the item **Done** here—or move highlights into the **Shipped** table.
 
-**Last reviewed:** 2026-12-08 (**v1.3.6** cut — sigstore bundle + verified `install.sh` + GoReleaser **v2.20.3**; follow-ups **`#108`–`#112`** parked post-1.3.x; **`#99`** archive MCP stays **v1.4.0**)
+**Last reviewed:** 2026-12-11 (**v1.3.7** cut — Go **1.27.5**, scanner gates, CI supply-chain pins **#112**, patch coverage gate; follow-ups **`#108`–`#111`** parked post-1.3.x; **`#99`** archive MCP stays **v1.4.0**)
 
 ### Versioning note
 
@@ -38,6 +38,7 @@ Bands group semver minors into planning horizons. Individual items carry **globa
 | **Shipped** | **v1.3.2** patch | Security / deps | Go **1.27.4** (**GO-2026-6859**); AWS SDK + `x/crypto`/`x/sys`/`pflag`/`sftp`/`google.golang.org/api`. |
 | **Shipped** | **v1.3.3** patch | Deps | AWS SDK (`config`/`credentials`/`s3`/`s3/manager`), GCS **1.71.0**, `google.golang.org/api` **0.316.0**. |
 | **Shipped** | **v1.3.4** patch | Deps | k8s **0.37.3**; AWS SDK stack; `sftp` **1.13.13**; `google.golang.org/api` **0.317.0**. |
+| **Shipped** | **v1.3.7** patch | Security / CI | Go **1.27.5**; gosec / staticcheck / gitleaks; CI supply-chain pins **#112**; patch coverage gate; AWS/GCS refresh. |
 | **Shipped** | **v1.3.6** patch | Supply-chain | Sigstore bundle for `checksums.txt`; verified `scripts/install.sh`; GoReleaser **v2.20.3**. |
 | **Shipped** | **v1.3.5** patch | Contract / CI | Archive trust **#100**–**#107**; kind E2E **#49** restored; Actions SHA pins + coverage gate. |
 | **Next** | **#32** multi-cluster collect | Multi-cluster | [plan-1.0.0.md](docs/plan-1.0.0.md) post-1.0 order. After archive-trust release cut. |
@@ -121,6 +122,7 @@ GROOT is a **read-only log and context collector**: one **`groot collect`** prod
 | **1.2.0** | 4 | **Toolchain:** Go **1.27.2**; golangci-lint **v2.14.0**; `x/net` **v0.60.0** (govulncheck); client-go **0.32.5** kept. |
 | **1.2.1** | 4 | **Security:** Go **1.27.3** (`crypto/x509` denylist, **CVE-2026-111943** / **GO-2026-6809**). Kind E2E fails CI (`#49`). |
 | **1.2.2** | 4 | **Security:** `go-jose/v4` **4.1.6** (**GHSA-mgcc-cww5-fp2q**); Dependabot `target-branch: develop`. |
+| **1.3.7** | 4 | **Patch:** Go **1.27.5**; scanner gates; CI supply-chain pins **#112**; patch coverage gate; AWS SDK / GCS refresh. |
 | **1.3.6** | 4 | **Patch:** sigstore bundle + verified `install.sh` + GoReleaser **v2.20.3**. |
 | **1.3.5** | 4 | **Patch:** archive trust **#100**–**#107**; kind E2E **#49** restored; supply-chain CI (Actions SHA pins, scanner pins, coverage gate). |
 | **1.3.4** | 4 | **Patch:** k8s client **0.37.3**; AWS SDK (`aws-sdk-go-v2` **1.48.2**, `config` **1.33.23**, `credentials` **1.21.5**, `s3` **1.116.2**, `s3/manager` **1.23.30**); `sftp` **1.13.13**; `google.golang.org/api` **0.317.0**. Archive trust remains open in **1.3.x**. |
@@ -274,7 +276,7 @@ Parked after archive-trust `#100`–`#107`. Do not block the 1.3.x cut.
 | 109 | 4 | **Sanitize notify/upload errors:** do not print full webhook URLs or Telegram bot tokens on stderr / CronJob logs. | Pending |
 | 110 | 4 | **CWD config hardening:** always log which config file loaded; tighten trust for uploads/notify/`extra_kubectl` from `./groot.yml`. | Pending |
 | 111 | 4 | **Init container logs:** include `Spec.InitContainers` when capturing pod logs (startup failures). | Pending |
-| 112 | 4 | **CI supply-chain pins:** pin GitHub Actions by SHA; pin `govulncheck` / Grype image digests; checksum kind/kubectl installs. | Pending |
+| 112 | 4 | **CI supply-chain pins:** pin GitHub Actions by SHA; pin `govulncheck` / Grype image digests; checksum kind/kubectl installs. Actions SHA, scanner pins, kind/kubectl checksums, and the Grype image digest shipped in **v1.3.7**. | **Done (v1.3.7)** |
 
 ### Theme: Multi-cluster
 
@@ -314,7 +316,7 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 | 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Shipped in **v1.2.1**; required again after restoring the GHA job / `make ci` target. | **Done (v1.2.1)** |
 | 58 | 4 | **Edge/K3s/MicroK8s** adjustments. | Pending |
 | 59 | 4 | **E2E matrix expansion** (minikube, OpenShift local). | Pending |
-| 112 | 4 | **CI supply-chain pins:** Actions by SHA; pin `govulncheck` / Grype digests; checksum kind/kubectl installs. | Pending |
+| 112 | 4 | **CI supply-chain pins:** Actions by SHA; pin `govulncheck` / Grype digests; checksum kind/kubectl installs. | **Done (v1.3.7)** |
 
 ### Theme: Collector / UX
 
@@ -367,7 +369,7 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 - **Release cadence:** security patches ship promptly; feature bands should earn changelog entries, README/demo refresh, and `make release-check` before tag.
 - **Triad sync:** on each release—**ROADMAP** (Done + Shipped), **CHANGELOG** (`(band #N)` references), **VERSION** / README badges.
 - **Large bands:** when a band spans multiple PRs, add **`docs/plan-X.Y.Z.md`** (merge order, success criteria, release checklist)—see [kzero plan-0.6.0](https://github.com/hrodrig/kzero/blob/develop/docs/plan-0.6.0.md) as reference.
-- **Security:** run **`make security`** before tag; keep `govulncheck` / **grype** green; triage CodeQL on the Security tab.
-- **Coverage:** merged statement gate **80%** (`COVER_MIN`); `coverage.out` is gitignored—do not commit.
+- **Security:** run **`make security`** before tag; keep `govulncheck` / **grype** / **gosec** / **staticcheck** / **gitleaks** green; triage CodeQL on the Security tab.
+- **Coverage:** merged statement gate **80%** (`COVER_MIN`); CI patch gate **80%** on changed coverable Go lines (`tools/coverpatch`); `coverage.out` is gitignored—do not commit.
 - **client-go / k8s.io pin:** bump `k8s.io/*` modules together; document tested cluster minor in README when matrix lands (#33).
 - **E2E:** **`make test-e2e-kind`** (Docker, kind, kubectl) — required in GitHub Actions **`E2E (kind)`** and local **`make ci`** (**#49**).

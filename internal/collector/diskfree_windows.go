@@ -31,5 +31,5 @@ func diskFree(path string) (free, total int64, err error) {
 		return 0, 0, fmt.Errorf("stat %s: %w", abs, err)
 	}
 	_ = totalFree // caller uses total capacity only
-	return int64(freeAvail), int64(totalBytes), nil
+	return clampUint64ToInt64(freeAvail), clampUint64ToInt64(totalBytes), nil
 }

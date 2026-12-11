@@ -152,7 +152,7 @@ func TestEmailSender_Send_port587STARTTLS(t *testing.T) {
 		port: 587,
 		opts: fakeSMTPOptions{startTLS: true, tlsCert: cert},
 	}
-	go srv.acceptLoop()
+	srv.start()
 	t.Cleanup(func() { srv.Close() })
 
 	e := &emailSender{
@@ -275,6 +275,7 @@ type fakeSMTPServer struct {
 	mu     sync.Mutex
 	msgs   [][]byte
 	closed bool
+	wg     sync.WaitGroup
 }
 
 func startFakeSMTP(t *testing.T, opts fakeSMTPOptions) *fakeSMTPServer {
@@ -308,19 +309,28 @@ func startFakeSMTP(t *testing.T, opts fakeSMTPOptions) *fakeSMTPServer {
 	}
 
 	s := &fakeSMTPServer{t: t, ln: ln, port: port, opts: opts}
-	go s.acceptLoop()
+	s.start()
 	t.Cleanup(func() { s.Close() })
 	return s
 }
 
+func (s *fakeSMTPServer) start() {
+	s.wg.Add(1)
+	go s.acceptLoop()
+}
+
 func (s *fakeSMTPServer) Close() {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.closed {
+		s.mu.Unlock()
 		return
 	}
 	s.closed = true
 	_ = s.ln.Close()
+	s.mu.Unlock()
+	// Wait so handler goroutines finish before the test ends. t.Logf/t.Errorf
+	// from those goroutines race with test cleanup under -race.
+	s.wg.Wait()
 }
 
 func (s *fakeSMTPServer) messages() [][]byte {
@@ -332,6 +342,7 @@ func (s *fakeSMTPServer) messages() [][]byte {
 }
 
 func (s *fakeSMTPServer) acceptLoop() {
+	defer s.wg.Done()
 	for {
 		conn, err := s.ln.Accept()
 		if err != nil {
@@ -344,7 +355,11 @@ func (s *fakeSMTPServer) acceptLoop() {
 			s.t.Errorf("accept: %v", err)
 			return
 		}
-		go s.handleConn(conn)
+		s.wg.Add(1)
+		go func() {
+			defer s.wg.Done()
+			s.handleConn(conn)
+		}()
 	}
 }
 

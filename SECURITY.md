@@ -19,6 +19,10 @@ We support the **latest release** tagged on `main` and meaningful security fixes
 
 Security fixes ship as patch releases when applicable. Use the newest release to get fixes.
 
+## Local and CI scanners
+
+`make security` and the GitHub Actions **Security** workflow run **govulncheck**, **gocyclo**, **Grype**, **gosec**, **staticcheck**, and **gitleaks**. Failures block `make release-check`. Dependabot watches Go modules, GitHub Actions, and Docker bases. Container bases and the Grype image are pinned by digest.
+
 ## Code scanning (CodeQL)
 
 This repository uses **[GitHub CodeQL](https://docs.github.com/en/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning-with-codeql)** (code scanning) on pushes and pull requests when the workflow is enabled. Alerts appear under the repo’s **Security** tab.

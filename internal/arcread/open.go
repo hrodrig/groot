@@ -36,7 +36,7 @@ func OpenWithCaps(path string, caps Caps) (*Archive, error) {
 		return nil, fmt.Errorf("stat %s: %w", abs, err)
 	}
 
-	f, err := os.Open(abs)
+	f, err := os.Open(abs) // #nosec G304 -- path is the operator-supplied archive argument after Abs
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", abs, err)
 	}

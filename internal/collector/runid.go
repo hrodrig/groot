@@ -41,10 +41,10 @@ func newRunIDShort() string {
 		// Fall back to a deterministic-but-unique suffix drawn from the
 		// timestamp nanoseconds. Still unique within a single process.
 		b := time.Now().UTC().UnixNano()
-		buf[0] = byte(b >> 24)
-		buf[1] = byte(b >> 16)
-		buf[2] = byte(b >> 8)
-		buf[3] = byte(b)
+		buf[0] = byte(b >> 24) // #nosec G115 -- fallback suffix keeps the low 8 bits of the shifted timestamp
+		buf[1] = byte(b >> 16) // #nosec G115 -- fallback suffix keeps the low 8 bits of the shifted timestamp
+		buf[2] = byte(b >> 8)  // #nosec G115 -- fallback suffix keeps the low 8 bits of the shifted timestamp
+		buf[3] = byte(b)       // #nosec G115 -- fallback suffix keeps the low 8 bits of the timestamp
 	}
 	return strings.ToUpper(strings.TrimRight(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(buf[:]), "="))
 }
@@ -70,7 +70,7 @@ func runIDShort(id string) string {
 // fileSHA256 returns the SHA-256 hex digest of the file at the given path.
 // Uses streaming reads so the memory footprint stays flat for large archives.
 func fileSHA256(path string) (string, error) {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- path is a capture or archive file produced by this process
 	if err != nil {
 		return "", err
 	}

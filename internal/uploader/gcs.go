@@ -32,7 +32,7 @@ func (u *gcsUploader) Upload(ctx context.Context, archivePath string, summary co
 		return nil, fmt.Errorf("bucket is required")
 	}
 
-	f, err := os.Open(archivePath)
+	f, err := os.Open(archivePath) // #nosec G304 -- archive path is the collect output produced by this process
 	if err != nil {
 		return nil, fmt.Errorf("open archive: %w", err)
 	}

@@ -8,7 +8,7 @@ User-facing overview: **[README.md](README.md)** and **[configs/groot.yml.sample
 
 When a roadmap item ships, update **CHANGELOG** (reference **`(band #N)`** in bullets) and mark the item **Done** here—or move highlights into the **Shipped** table.
 
-**Last reviewed:** 2026-12-08 (**v1.3.6** cut — sigstore bundle + verified `install.sh` + GoReleaser **v2.20.3**; follow-ups **`#108`–`#112`** parked post-1.3.x; **`#99`** archive MCP stays **v1.4.0**)
+**Last reviewed:** 2026-12-11 (**Unreleased** — Go **1.27.5**, scanner gates, CI supply-chain pins **#112**, patch coverage gate; follow-ups **`#108`–`#111`** parked post-1.3.x; **`#99`** archive MCP stays **v1.4.0**)
 
 ### Versioning note
 
@@ -274,7 +274,7 @@ Parked after archive-trust `#100`–`#107`. Do not block the 1.3.x cut.
 | 109 | 4 | **Sanitize notify/upload errors:** do not print full webhook URLs or Telegram bot tokens on stderr / CronJob logs. | Pending |
 | 110 | 4 | **CWD config hardening:** always log which config file loaded; tighten trust for uploads/notify/`extra_kubectl` from `./groot.yml`. | Pending |
 | 111 | 4 | **Init container logs:** include `Spec.InitContainers` when capturing pod logs (startup failures). | Pending |
-| 112 | 4 | **CI supply-chain pins:** pin GitHub Actions by SHA; pin `govulncheck` / Grype image digests; checksum kind/kubectl installs. | Pending |
+| 112 | 4 | **CI supply-chain pins:** pin GitHub Actions by SHA; pin `govulncheck` / Grype image digests; checksum kind/kubectl installs. Actions SHA, scanner pins, kind/kubectl checksums, and the Grype image digest are in the unreleased tree. | Done (unreleased) |
 
 ### Theme: Multi-cluster
 
@@ -314,7 +314,7 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 | 49 | 4 | **Kind E2E blocks the PR and `make ci`.** Shipped in **v1.2.1**; required again after restoring the GHA job / `make ci` target. | **Done (v1.2.1)** |
 | 58 | 4 | **Edge/K3s/MicroK8s** adjustments. | Pending |
 | 59 | 4 | **E2E matrix expansion** (minikube, OpenShift local). | Pending |
-| 112 | 4 | **CI supply-chain pins:** Actions by SHA; pin `govulncheck` / Grype digests; checksum kind/kubectl installs. | Pending |
+| 112 | 4 | **CI supply-chain pins:** Actions by SHA; pin `govulncheck` / Grype digests; checksum kind/kubectl installs. | Done (unreleased) |
 
 ### Theme: Collector / UX
 
@@ -367,7 +367,7 @@ Event-driven **full collect** (not log streaming): watch critical workloads/serv
 - **Release cadence:** security patches ship promptly; feature bands should earn changelog entries, README/demo refresh, and `make release-check` before tag.
 - **Triad sync:** on each release—**ROADMAP** (Done + Shipped), **CHANGELOG** (`(band #N)` references), **VERSION** / README badges.
 - **Large bands:** when a band spans multiple PRs, add **`docs/plan-X.Y.Z.md`** (merge order, success criteria, release checklist)—see [kzero plan-0.6.0](https://github.com/hrodrig/kzero/blob/develop/docs/plan-0.6.0.md) as reference.
-- **Security:** run **`make security`** before tag; keep `govulncheck` / **grype** green; triage CodeQL on the Security tab.
-- **Coverage:** merged statement gate **80%** (`COVER_MIN`); `coverage.out` is gitignored—do not commit.
+- **Security:** run **`make security`** before tag; keep `govulncheck` / **grype** / **gosec** / **staticcheck** / **gitleaks** green; triage CodeQL on the Security tab.
+- **Coverage:** merged statement gate **80%** (`COVER_MIN`); CI patch gate **80%** on changed coverable Go lines (`tools/coverpatch`); `coverage.out` is gitignored—do not commit.
 - **client-go / k8s.io pin:** bump `k8s.io/*` modules together; document tested cluster minor in README when matrix lands (#33).
 - **E2E:** **`make test-e2e-kind`** (Docker, kind, kubectl) — required in GitHub Actions **`E2E (kind)`** and local **`make ci`** (**#49**).

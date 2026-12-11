@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - **`golang.org/x/net` floor `v0.65.0`:** `go.mod` replaces the module at **v0.65.0** so `go mod tidy` cannot select an older transitive version. `make check-x-net-pin` verifies the floor.
+- **gosec G115 on Linux `statfs`:** convert `Bsize` and related counters through `statUint64` so a signed `int64` block size is not cast directly to `uint64`.
 - **Go 1.27.4 → 1.27.5** in `go.mod` and the **`Dockerfile`** builder image (`golang:1.27.5-alpine`). Picks up the **2026-12-08** stdlib security fixes (**CVE-2026-97053**, **CVE-2026-97044**, **CVE-2026-97050**, **CVE-2026-97049**, **CVE-2026-97048**, **CVE-2026-97047**). README Go badge synced to **1.27.5**. Already published binaries do not pick this up until they are rebuilt.
 - **Scanner gates:** `make security` and the Security workflow run pinned **gosec**, **staticcheck**, and **gitleaks** in addition to govulncheck, gocyclo, and Grype.
 - **CI supply chain:** Dependabot also watches `github-actions` and `docker`; Dockerfile bases and the Grype image are pinned by digest; release tags must match `VERSION` and point at `main`; in-flight releases are not cancelled.

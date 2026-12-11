@@ -41,7 +41,9 @@ jobs:
             exit 1
           fi
           # Annotated release tags must point at a commit reachable from main.
-          git fetch origin main --depth=1
+          # Fetch full history: --depth=1 shallows the clone and makes
+          # merge-base --is-ancestor fail for commits that are on main but not its tip.
+          git fetch origin main
           if ! git merge-base --is-ancestor HEAD origin/main && [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
             echo "::error::tag ${tag} is not on origin/main (refusing release from a non-main tip)"
             exit 1

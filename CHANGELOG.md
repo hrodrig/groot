@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.7] - 2026-12-11
+
+Patch — Go **1.27.5**, scanner gates, CI supply-chain pins (**1.3.x #112**), and dependency refresh.
+
 ### Fixed
 
 - **SMTP test helper:** wait for fake SMTP goroutines before the test ends so `t.Logf` cannot race with test cleanup under `-race`.
@@ -17,12 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **gosec G115 on Linux `statfs`:** convert `Bsize` and related counters through `statUint64` so a signed `int64` block size is not cast directly to `uint64`.
 - **Go 1.27.4 → 1.27.5** in `go.mod` and the **`Dockerfile`** builder image (`golang:1.27.5-alpine`). Picks up the **2026-12-08** stdlib security fixes (**CVE-2026-97053**, **CVE-2026-97044**, **CVE-2026-97050**, **CVE-2026-97049**, **CVE-2026-97048**, **CVE-2026-97047**). README Go badge synced to **1.27.5**. Already published binaries do not pick this up until they are rebuilt.
 - **Scanner gates:** `make security` and the Security workflow run pinned **gosec**, **staticcheck**, and **gitleaks** in addition to govulncheck, gocyclo, and Grype.
-- **CI supply chain:** Dependabot also watches `github-actions` and `docker`; Dockerfile bases and the Grype image are pinned by digest; release tags must match `VERSION` and point at `main`; in-flight releases are not cancelled.
+- **CI supply chain (1.3.x #112):** Dependabot also watches `github-actions` and `docker`; Dockerfile bases and the Grype image are pinned by digest; release tags must match `VERSION` and point at `main`; in-flight releases are not cancelled.
 - **CI patch coverage gate (≥80%):** `tools/coverpatch` fails the workflow when changed coverable Go lines are below 80%. Codecov upload remains for PR comments.
 - **GitHub Actions:** bump checkout, setup-go, Codecov, Docker, GoReleaser, and cosign actions, still pinned by commit SHA.
 - **`scripts/verify.sh`:** check a downloaded release artifact against `checksums.txt` (fail-closed) and the sigstore bundle when cosign is installed.
 - **Capture redaction:** skip symlinks when rewriting capture logs so a planted link cannot redirect `WriteFile` outside the capture tree.
 - **Install checksum verify:** require an exact checksum line for the downloaded artifact; drop `sha256sum --ignore-missing` fail-open on Linux.
+
+### Changed
+
+- **Dependencies:** AWS SDK (`aws-sdk-go-v2` **1.49.0**, `config` **1.33.27**, `credentials` **1.21.8**, `service/s3` **1.117.1**, `feature/s3/manager` **1.23.35**); `cloud.google.com/go/storage` **1.71.1**; `golang.org/x/crypto` **0.61.0**; `golang.org/x/sys` **0.51.0**; `golang.org/x/text` **0.45.0**; `golang.org/x/term` **0.49.0**.
+- **README / man pages / BSD ports:** version badge and packaging pins synced to **1.3.7**.
+- **VHS demo** (`docs/demo.gif`): regenerated so `groot --version` shows **1.3.7**.
 
 ## [1.3.6] - 2026-12-08
 

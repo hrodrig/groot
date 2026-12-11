@@ -440,9 +440,9 @@ Identity file from env: `GROOT_UPLOAD_SFTP_IDENTITY_FILE=/home/groot/.ssh/id_ed2
 | Layer | Expectation |
 |-------|-------------|
 | Unit | `go test -race ./...`; fake API via **`internal/kubetest`**; table-driven **`k8srunner`** tests. |
-| Coverage | Merged statement coverage ≥ **80%** (`COVER_MIN`, `make cover`). |
+| Coverage | Merged statement coverage ≥ **80%** (`COVER_MIN`, `make cover`). CI also fails when changed coverable Go lines are below **80%** (**Patch coverage gate (≥80%)**, `tools/coverpatch`). |
 | E2E | **`make test-e2e-kind`** (kind + Docker + kubectl). Required in GitHub Actions job **`E2E (kind)`** and in local **`make ci`** (`1.3.x #49`). |
-| Security | `make security` (govulncheck, gocyclo, grype) before release; CodeQL on GitHub. |
+| Security | `make security` (govulncheck, gocyclo, grype, gosec, staticcheck, gitleaks) before release; CodeQL on GitHub. |
 
 When behavior in this document changes, update **SPEC**, **ROADMAP** item status, and **CHANGELOG** (`(band #N)` references) in the same change set or release.
 

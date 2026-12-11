@@ -61,7 +61,7 @@ func (h *httpNotify) postJSONWithRetry(ctx context.Context, url string, body []b
 			lastErr = fmt.Errorf("send request: %w", err)
 		} else {
 			_, _ = io.Copy(io.Discard, resp.Body)
-			resp.Body.Close()
+			_ = resp.Body.Close() // #nosec G104 -- close error is not actionable after the body is consumed
 			if resp.StatusCode < 300 {
 				return nil
 			}

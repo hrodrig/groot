@@ -719,13 +719,13 @@ func parseKubectlTopPodsAll(content string) map[string]topPodMetrics {
 // and pod resource totals into extras/all-pods-rca.tsv — one table for RCA handoff.
 func (s *Service) writePodRCATable(captureDir string, podResources map[string]podResourceTotals) error {
 	placementPath := filepath.Join(captureDir, "extras", "all-pod-node-placement.tsv")
-	raw, err := os.ReadFile(placementPath)
+	raw, err := os.ReadFile(placementPath) // #nosec G304 -- path is inside the capture directory written by this collect
 	if err != nil {
 		return fmt.Errorf("read all-pod-node-placement.tsv: %w", err)
 	}
 	topPath := filepath.Join(captureDir, "extras", "all-pods-top.txt")
 	var metrics map[string]topPodMetrics
-	if b, readErr := os.ReadFile(topPath); readErr == nil {
+	if b, readErr := os.ReadFile(topPath); readErr == nil { // #nosec G304 -- path is inside the capture directory written by this collect
 		metrics = parseKubectlTopPodsAll(string(b))
 	}
 

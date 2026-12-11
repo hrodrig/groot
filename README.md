@@ -6,7 +6,7 @@
 
 [![Release](https://img.shields.io/github/v/release/hrodrig/groot?display_name=tag&label=release&logo=github)](https://github.com/hrodrig/groot/releases)
 [![Version](https://img.shields.io/badge/version-1.3.6-blue)](https://github.com/hrodrig/groot/releases)
-[![Go](https://img.shields.io/badge/Go-1.27.4-00ADD8?logo=go)](https://go.dev/)
+[![Go](https://img.shields.io/badge/Go-1.27.5-00ADD8?logo=go)](https://go.dev/)
 [![License](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
 [![pkg.go.dev](https://pkg.go.dev/badge/github.com/hrodrig/groot)](https://pkg.go.dev/github.com/hrodrig/groot)
 [![CI](https://github.com/hrodrig/groot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hrodrig/groot/actions/workflows/ci.yml)
@@ -124,6 +124,12 @@ curl -fsSL https://raw.githubusercontent.com/hrodrig/groot/main/scripts/install.
 ```
 
 Requires `curl` or `wget`, plus `sha256sum`/`shasum`. Cosign is optional but recommended for authenticity.
+
+To verify an artifact you already downloaded:
+
+```bash
+VERSION=v1.3.6 sh scripts/verify.sh ./groot_v1.3.6_linux_amd64.tar.gz
+```
 
 Pre-built **`.deb`**, **`.rpm`**, **`.tar.gz`** (and **`.zip`** on Windows) are on **[GitHub Releases](https://github.com/hrodrig/groot/releases)** and **[latest release](https://github.com/hrodrig/groot/releases/latest)**. The **release** badge at the top of this README shows the current tag at a glance.
 

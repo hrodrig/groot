@@ -100,7 +100,7 @@ func emailAuth(host, username, password string) smtp.Auth {
 func (e *emailSender) tlsConfig() *tls.Config {
 	cfg := &tls.Config{ServerName: e.host, MinVersion: tls.VersionTLS12}
 	if e.skipVerify {
-		cfg.InsecureSkipVerify = true
+		cfg.InsecureSkipVerify = true // #nosec G402 -- operator opt-in via notify.email.skip_verify for lab or self-signed SMTP
 	}
 	return cfg
 }

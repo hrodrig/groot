@@ -24,7 +24,7 @@ func diskFree(path string) (free, total int64, err error) {
 	if serr := syscall.Statfs(abs, &stat); serr != nil {
 		return 0, 0, fmt.Errorf("stat %s: %w", abs, serr)
 	}
-	free = stat.F_bavail * int64(stat.F_bsize)
-	total = int64(stat.F_blocks) * int64(stat.F_bsize)
+	free = mulBytes(uint64(stat.F_bavail), uint64(stat.F_bsize))
+	total = mulBytes(uint64(stat.F_blocks), uint64(stat.F_bsize))
 	return free, total, nil
 }

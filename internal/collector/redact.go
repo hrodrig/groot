@@ -92,6 +92,12 @@ func RedactCaptureLogs(root string, extraPatterns []string) error {
 		rules = append(rules, redactRule{re: re, repl: redactedToken})
 	}
 
+	rootFS, err := os.OpenRoot(root)
+	if err != nil {
+		return err
+	}
+	defer rootFS.Close()
+
 	return filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -99,8 +105,7 @@ func RedactCaptureLogs(root string, extraPatterns []string) error {
 		if d.IsDir() {
 			return nil
 		}
-		// Skip symlinks: ReadFile/WriteFile would follow them and could
-		// rewrite files outside the capture tree (G703/G122).
+		// Skip symlinks: following them could rewrite files outside the capture tree.
 		if d.Type()&os.ModeSymlink != 0 {
 			return nil
 		}
@@ -108,7 +113,11 @@ func RedactCaptureLogs(root string, extraPatterns []string) error {
 		if _, ok := redactTextExt[ext]; !ok {
 			return nil
 		}
-		data, err := os.ReadFile(path)
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		data, err := rootFS.ReadFile(rel)
 		if err != nil {
 			return fmt.Errorf("read %s: %w", path, err)
 		}
@@ -119,7 +128,7 @@ func RedactCaptureLogs(root string, extraPatterns []string) error {
 		if out == string(data) {
 			return nil
 		}
-		if err := os.WriteFile(path, []byte(out), captureFilePerm); err != nil {
+		if err := rootFS.WriteFile(rel, []byte(out), captureFilePerm); err != nil {
 			return fmt.Errorf("write %s: %w", path, err)
 		}
 		return nil

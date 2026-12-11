@@ -6,6 +6,11 @@ BIN_DIR := bin
 DIST    := dist
 MODULE  := github.com/hrodrig/groot
 
+# Force the public Go module proxy for every `go` invocation made by make.
+# Plain `:=` overrides an inherited GOPROXY; override with `make GOPROXY=... <target>`.
+GOPROXY := https://proxy.golang.org,direct
+export GOPROXY
+
 # Single source of truth: VERSION file at repo root.
 VERSION_RAW ?= $(shell cat VERSION 2>/dev/null | tr -d '\n\r')
 VERSION     := $(patsubst v%,%,$(VERSION_RAW))
@@ -72,7 +77,12 @@ endif
 
 .DEFAULT_GOAL := help
 
-.PHONY: help all build test cover fmt fmt-check lint-fix lint vet run clean install install-kubectl-plugin docker-build docker-buildx docker-build-amd64 docker-build-arm64 scan govulncheck vulncheck ci gocyclo grype security release-check docker-scan test-e2e-kind e2e-kind snapshot dist-freebsd dist-openbsd port-freebsd-sync port-openbsd-sync man-sync
+.PHONY: help all build test cover cover-patch-check fmt fmt-check lint-fix lint check-x-net-pin vet run clean install install-kubectl-plugin docker-build docker-buildx docker-build-amd64 docker-build-arm64 scan govulncheck vulncheck ci gocyclo grype gosec staticcheck gitleaks tools security release-check docker-scan test-e2e-kind e2e-kind snapshot dist-freebsd dist-openbsd port-freebsd-sync port-openbsd-sync man-sync
+
+# Minimum golang.org/x/net for the whole module graph. Enforced with a replace
+# directive in go.mod: `go mod tidy` can drop a plain require for a module whose
+# packages are not imported by this module.
+X_NET_MIN_VERSION ?= v0.65.0
 
 help:
 	@echo "$(GREEN)groot$(RESET) — Kubernetes observability collector"
@@ -95,17 +105,23 @@ help:
 	@echo "  $(GREEN)test-e2e-kind$(RESET)            E2E harness: Docker + kind + kubectl on host"
 	@echo "  $(GREEN)ci$(RESET)                       fmt-check + lint + gocyclo + test + test-e2e-kind"
 	@echo "  $(GREEN)cover$(RESET)                    Merged coverage (coverage.out); gate with COVER_MIN (default $(COVER_MIN); needs bc)"
+	@echo "  $(GREEN)cover-patch-check$(RESET)        Fail if patch coverage on changed Go lines < COVER_MIN (needs coverage.out + BASE=sha)"
 	@echo ""
 	@echo "$(YELLOW)Quality:$(RESET)"
 	@echo "  $(GREEN)fmt$(RESET)                      gofmt -w . (no simplify; use lint-fix for gofmt -s)"
 	@echo "  $(GREEN)fmt-check$(RESET)                Fail if gofmt -s would change any file (same as CI)"
 	@echo "  $(GREEN)lint-fix$(RESET)                 gofmt -s -w ."
-	@echo "  $(GREEN)lint$(RESET)                     golangci-lint run (govet/staticcheck/…; pin GOLANGCI_LINT_VERSION=$(GOLANGCI_LINT_VERSION))"
+	@echo "  $(GREEN)lint$(RESET)                     golangci-lint run (govet/staticcheck/…; pin GOLANGCI_LINT_VERSION=$(GOLANGCI_LINT_VERSION)) and x/net floor"
+	@echo "  $(GREEN)check-x-net-pin$(RESET)          Verify the golang.org/x/net floor in go.mod (see X_NET_MIN_VERSION)"
 	@echo "  $(GREEN)vet$(RESET)                      go vet ./..."
 	@echo "  $(GREEN)gocyclo$(RESET)                  Fail if any function has cyclomatic complexity >= 15"
 	@echo "  $(GREEN)govulncheck$(RESET)              govulncheck via go run (no install)"
 	@echo "  $(GREEN)grype$(RESET)                    Grype directory scan (excludes bin/work/dist; Docker fallback)"
-	@echo "  $(GREEN)security$(RESET)                 govulncheck + gocyclo + grype (dir scan)"
+	@echo "  $(GREEN)gosec$(RESET)                    gosec on Go packages"
+	@echo "  $(GREEN)staticcheck$(RESET)              staticcheck on Go packages"
+	@echo "  $(GREEN)gitleaks$(RESET)                 Scan git history and tracked files for secrets"
+	@echo "  $(GREEN)tools$(RESET)                    Install pinned govulncheck, gocyclo, gosec, staticcheck and gitleaks"
+	@echo "  $(GREEN)security$(RESET)                 govulncheck + gocyclo + grype + gosec + staticcheck + gitleaks"
 	@echo ""
 	@echo "$(YELLOW)Docker:$(RESET)"
 	@echo "  $(GREEN)docker-build$(RESET)             Build container image ($(IMAGE))"
@@ -161,6 +177,13 @@ cover:
 			fi; \
 		fi
 
+# cover-patch-check: changed coverable Go lines >= COVER_MIN%. Needs coverage.out and BASE=<git-ref>.
+# Example: make cover && make cover-patch-check BASE=origin/develop
+cover-patch-check:
+	@test -n "$(BASE)" || (echo "Error: set BASE=<git-ref> (e.g. origin/develop)"; exit 2)
+	@test -f coverage.out || (echo "Error: coverage.out missing — run make cover first"; exit 2)
+	go run ./tools/cmd/coverpatch -profile=coverage.out -base="$(BASE)" -min=$(COVER_MIN)
+
 fmt:
 	gofmt -w .
 
@@ -178,11 +201,47 @@ fmt-check:
 
 # golangci-lint v2 (.golangci.yml). Prefer binary on PATH; else go run pinned module.
 lint:
+	@$(MAKE) check-x-net-pin
 	@if command -v golangci-lint >/dev/null 2>&1; then \
 		golangci-lint run ./...; \
 	else \
 		go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./...; \
 	fi
+
+# Verify the golang.org/x/net floor (see X_NET_MIN_VERSION).
+# The floor is a replace directive in go.mod, because `go mod tidy` drops a
+# plain require for a module whose packages are not imported here. This target
+# only verifies: it never edits go.mod.
+check-x-net-pin:
+	@echo "Checking golang.org/x/net floor (minimum $(X_NET_MIN_VERSION))..."
+	@replace_ver=$$(sed -nE 's/^replace golang\.org\/x\/net => golang\.org\/x\/net (v[0-9][^[:space:]]*).*/\1/p' go.mod | head -n1); \
+	if [ -z "$$replace_ver" ]; then \
+		echo "go.mod is missing the golang.org/x/net replace directive."; \
+		echo "add it with: go mod edit -replace golang.org/x/net=golang.org/x/net@$(X_NET_MIN_VERSION)"; \
+		exit 1; \
+	fi; \
+	lowest=$$(printf '%s\n%s\n' "$(X_NET_MIN_VERSION)" "$$replace_ver" | sort -V | head -n1); \
+	if [ "$$lowest" != "$(X_NET_MIN_VERSION)" ]; then \
+		echo "go.mod replace pins golang.org/x/net at $$replace_ver (< $(X_NET_MIN_VERSION))."; \
+		exit 1; \
+	fi; \
+	if ! grep -qE '^golang\.org/x/net '"$$replace_ver"'([[:space:]]|/)' go.sum; then \
+		echo "go.sum is missing hashes for golang.org/x/net $$replace_ver."; \
+		echo "run: go mod download golang.org/x/net@$$replace_ver"; \
+		exit 1; \
+	fi; \
+	resolved=$$(go list -m -f '{{if .Replace}}{{.Replace.Version}}{{else}}{{.Version}}{{end}}' golang.org/x/net 2>/dev/null) || resolved=""; \
+	if [ -z "$$resolved" ]; then \
+		echo "golang.org/x/net is not currently imported by the module graph; replace $$replace_ver (>= $(X_NET_MIN_VERSION)) is still required."; \
+		echo "golang.org/x/net floor OK (replace $$replace_ver >= $(X_NET_MIN_VERSION); graph unused)"; \
+		exit 0; \
+	fi; \
+	lowest=$$(printf '%s\n%s\n' "$(X_NET_MIN_VERSION)" "$$resolved" | sort -V | head -n1); \
+	if [ "$$lowest" != "$(X_NET_MIN_VERSION)" ]; then \
+		echo "golang.org/x/net resolves to $$resolved (< $(X_NET_MIN_VERSION))."; \
+		exit 1; \
+	fi; \
+	echo "golang.org/x/net floor OK ($$resolved >= $(X_NET_MIN_VERSION))"
 
 vet:
 	go vet ./...
@@ -248,7 +307,10 @@ scan: docker-build-amd64 docker-build-arm64
 
 GOVULNCHECK_VERSION ?= v1.10.0
 GOCYCLO_VERSION ?= v0.6.0
-GRYPE_IMAGE ?= anchore/grype:v0.122.1
+GOSEC_VERSION ?= v2.30.0
+STATICCHECK_VERSION ?= 2026.2.2
+GITLEAKS_VERSION ?= v8.30.1
+GRYPE_IMAGE ?= anchore/grype:v0.122.1@sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c
 
 govulncheck:
 	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
@@ -271,8 +333,33 @@ grype:
 			dir:/workspace $(GRYPE_DIR_EXCLUDES) --fail-on $(GRYPE_FAIL_ON); \
 	fi
 
-security: govulncheck gocyclo grype
-	@echo "OK: security (govulncheck, gocyclo, grype)"
+tools:
+	go install golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION)
+	go install github.com/fzipp/gocyclo/cmd/gocyclo@$(GOCYCLO_VERSION)
+	go install github.com/securego/gosec/v2/cmd/gosec@$(GOSEC_VERSION)
+	go install honnef.co/go/tools/cmd/staticcheck@$(STATICCHECK_VERSION)
+	go install github.com/zricethezav/gitleaks/v8@$(GITLEAKS_VERSION)
+
+gosec:
+	go run github.com/securego/gosec/v2/cmd/gosec@$(GOSEC_VERSION) -quiet -nosec-require-rules -nosec-require-justification ./...
+
+staticcheck:
+	go run honnef.co/go/tools/cmd/staticcheck@$(STATICCHECK_VERSION) ./...
+
+# History scan plus tracked files only, so ignored local artifacts do not fail the gate.
+gitleaks:
+	go run github.com/zricethezav/gitleaks/v8@$(GITLEAKS_VERSION) git --redact=100 --no-banner --config .gitleaks.toml .
+	@set -e; \
+	tmp=$$(mktemp -d); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	git ls-files -z | while IFS= read -r -d '' f; do \
+		mkdir -p "$$tmp/$$(dirname "$$f")"; \
+		cp "$$f" "$$tmp/$$f"; \
+	done; \
+	go run github.com/zricethezav/gitleaks/v8@$(GITLEAKS_VERSION) dir --redact=100 --no-banner --config "$(CURDIR)/.gitleaks.toml" "$$tmp"
+
+security: govulncheck gocyclo grype gosec staticcheck gitleaks
+	@echo "OK: security (govulncheck, gocyclo, grype, gosec, staticcheck, gitleaks)"
 
 # E2E test with kind cluster.
 test-e2e-kind: build
@@ -311,7 +398,7 @@ docker-scan: docker-build
 		grype $(IMAGE) --fail-on $(GRYPE_FAIL_ON); \
 	else \
 		echo "grype not found locally, using container image..."; \
-		docker run --rm --pull=always -v /var/run/docker.sock:/var/run/docker.sock anchore/grype:latest \
+		docker run --rm --pull=always -v /var/run/docker.sock:/var/run/docker.sock $(GRYPE_IMAGE) \
 			$(IMAGE) --fail-on $(GRYPE_FAIL_ON); \
 	fi
 

@@ -16,7 +16,7 @@ const archiveFilePerm = 0o600
 // DirToTarGz creates a tar.gz file from sourceDir.
 // Close errors on the tar, gzip, and destination file fail the call (archive-trust #103).
 func DirToTarGz(sourceDir, archivePath string) (err error) {
-	dst, err := os.OpenFile(archivePath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, archiveFilePerm)
+	dst, err := os.OpenFile(archivePath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, archiveFilePerm) // #nosec G304 -- archive path is the collect output path chosen by this process
 	if err != nil {
 		return fmt.Errorf("create archive file: %w", err)
 	}
@@ -78,7 +78,7 @@ func writeTarEntry(tw *tar.Writer, sourceDir, rootPrefix, path string, info os.F
 }
 
 func copyFileToTar(tw *tar.Writer, path string) error {
-	src, err := os.Open(path)
+	src, err := os.Open(path) // #nosec G304 -- path comes from walking the capture directory being archived
 	if err != nil {
 		return fmt.Errorf("open %s: %w", path, err)
 	}

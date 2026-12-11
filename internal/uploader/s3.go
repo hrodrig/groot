@@ -35,7 +35,7 @@ func (u *s3Uploader) Upload(ctx context.Context, archivePath string, summary col
 		return nil, fmt.Errorf("bucket is required")
 	}
 
-	f, err := os.Open(archivePath)
+	f, err := os.Open(archivePath) // #nosec G304 -- archive path is the collect output produced by this process
 	if err != nil {
 		return nil, fmt.Errorf("open archive: %w", err)
 	}
@@ -75,10 +75,10 @@ func (u *s3Uploader) Upload(ctx context.Context, archivePath string, summary col
 	}
 	input.Metadata = mergeMetadata(u.cfg.Metadata, summary.RunID)
 
-	//nolint:staticcheck // SA1019: manager.Uploader still the supported path until transfermanager migration.
-	up := manager.NewUploader(client)
-	//nolint:staticcheck // SA1019: see NewUploader note above.
-	out, err := up.Upload(ctx, input)
+	//lint:ignore SA1019 manager.Uploader remains the supported path until the transfermanager migration.
+	up := manager.NewUploader(client) //nolint:staticcheck // SA1019: manager.Uploader still the supported path until transfermanager migration.
+	//lint:ignore SA1019 see NewUploader note above.
+	out, err := up.Upload(ctx, input) //nolint:staticcheck // SA1019: see NewUploader note above.
 	if err != nil {
 		return nil, fmt.Errorf("put object: %w", err)
 	}

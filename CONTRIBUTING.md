@@ -30,7 +30,7 @@ On release: move `[Unreleased]` to a version section, add a **Shipped** row in R
 
 1. **Format:** `make lint-fix` (applies `gofmt -s` across the tree).
 2. **Verify:** `make ci` runs **`fmt-check`**, **`golangci-lint`**, **`gocyclo`**, **`go test -race`**, and **`test-e2e-kind`** (matches GitHub Actions **lint** + **test** + **E2E (kind)**). Kind E2E needs Docker, kind, and kubectl on the host.
-3. **Broader check (optional):** `make all` adds merged coverage and a build; maintainers run **`make release-check`** before tagging a release (GoReleaser config, **`fmt-check`**, **`lint`**, **`cover`** with `COVER_MIN`, **`security`**, and optionally **`STRICT_RELEASE=1`** for **`docker-scan`**).
+3. **Broader check (optional):** `make all` adds merged coverage and a build; maintainers run **`make release-check`** before tagging a release (GoReleaser config, **`fmt-check`**, **`lint`**, **`cover`** with `COVER_MIN`, **`security`** including gosec/staticcheck/gitleaks, and optionally **`STRICT_RELEASE=1`** for **`docker-scan`**).
 
 Keep commits scoped and messages understandable.
 
@@ -77,7 +77,7 @@ Use a new built-in job only when the work needs multi-step client-go logic, stru
 | Golden | inspect / fixture layout (#87) | `internal/collector/inspect_golden_test.go` |
 | Kind E2E | `make test-e2e-kind` (also in `make ci` / GHA **E2E (kind)**) | [docs/e2e-kind.md](docs/e2e-kind.md), [testing/README.md](testing/README.md) |
 
-Local loop: `make lint-fix && make ci`. Coverage gate: `make cover` / `COVER_MIN` (default 80%).
+Local loop: `make lint-fix && make ci`. Coverage gate: `make cover` / `COVER_MIN` (default 80%). Patch coverage: `make cover-patch-check BASE=origin/develop` after `make cover`. Run `make security` before opening a PR.
 
 ### Design constraints (do not violate)
 
@@ -99,7 +99,7 @@ Local loop: `make lint-fix && make ci`. Coverage gate: `make cover` / `COVER_MIN
 
 ## Codecov (repository maintainers)
 
-CI uploads **`coverage.out`** from `go test … -coverprofile=coverage.out` via [codecov-action](https://github.com/codecov/codecov-action) (see `.github/workflows/ci.yml`). Configuration lives in **`codecov.yml`** (project target aligns with `make cover` / `COVER_MIN` in the Makefile).
+CI uploads **`coverage.out`** from `go test … -coverprofile=coverage.out` via [codecov-action](https://github.com/codecov/codecov-action) (see `.github/workflows/ci.yml`). Configuration lives in **`codecov.yml`**. Codecov statuses are informational; the hard floors are `make cover` / `COVER_MIN` and the CI **Patch coverage gate (≥80%)**.
 
 1. In [Codecov](https://app.codecov.io/gh/hrodrig/groot), open the repo **Settings** and copy the **repository upload token** (or finish the GitHub App flow Codecov shows for new repos).
 2. In GitHub: **Settings → Secrets and variables → Actions → New repository secret** named **`CODECOV_TOKEN`** with that value.

@@ -9,7 +9,8 @@
 ## How to test
 
 - [ ] `make lint-fix` then `make ci` (fmt-check + golangci-lint + gocyclo + tests + kind E2E; or `make all` for coverage). CI job **E2E (kind)** is required.
-- [ ] `make security` (if your change touches deps, Docker, or security-sensitive paths)
+- [ ] `make cover` and, when Go sources changed, `make cover-patch-check BASE=origin/develop`
+- [ ] `make security`
 - [ ] Manual verification (if applicable)
 
 ## Checklist
